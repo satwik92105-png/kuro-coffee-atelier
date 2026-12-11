@@ -25,9 +25,19 @@
   <body>
     <a class="skip-link" href="#main-content">Skip to content</a>
 
+    <div class="l1-preloader" data-l1-preloader aria-hidden="true">
+      <div class="l1-preloader-pill">
+        <div class="l1-preloader-fill" data-l1-fill></div>
+        <div class="l1-preloader-inner">
+          <span class="mono-tag">KURO ROASTERY · L1</span>
+          <span class="l1-preloader-count" data-l1-count>00%</span>
+        </div>
+      </div>
+    </div>
+
     <header class="l1-header" data-animate-hidden>
       <div class="container l1-header-inner">
-        <a class="l1-brand" href="#top">
+        <a class="l1-brand" href="#top" data-l1-magnetic>
           <span class="gold-dot" aria-hidden="true"></span>
           <span>KURO ROASTERY</span>
         </a>
@@ -51,6 +61,7 @@
           <button
             type="button"
             class="hud-cta-btn"
+            data-l1-magnetic
             data-open-booking
             aria-haspopup="dialog"
             aria-controls="booking-dialog"
@@ -59,6 +70,7 @@
           </button>
         </div>
       </div>
+      <div class="l1-header-progress" data-l1-progress aria-hidden="true"></div>
     </header>
 
     <main id="main-content">
@@ -96,7 +108,7 @@
               <p class="l1-hero-desc">
                 Single-origin micro-lots roasted lightly in twelve-kilogram cast-iron drums and extracted by weight and water mineral profile.
               </p>
-              <a class="cta-gold-pill" href="#menu">Explore Offerings</a>
+              <a class="cta-gold-pill" href="#menu" data-l1-magnetic>Explore Offerings</a>
             </div>
           </div>
         </div>
@@ -153,7 +165,7 @@
             </dl>
           </div>
 
-          <div class="l1-portrait-frame" data-l1-parallax="36">
+          <div class="l1-portrait-frame" data-l1-mask="curtain" data-l1-parallax="70">
             <img
               class="l1-parallax-img"
               src="../images/slow-pourover.jpg"
@@ -166,7 +178,7 @@
         </div>
       </section>
 
-      <!-- RITUAL PLATES: Opposing Soft Parallax Still-Lifes -->
+      <!-- RITUAL PLATES: Opposing Multi-Depth Parallax (±70px) & Diagonal Masks -->
       <section class="l1-section l1-section--alt" id="ritual">
         <div class="container">
           <div class="l1-section-head" data-l1-reveal>
@@ -175,8 +187,8 @@
           </div>
 
           <div class="l1-dual-plates">
-            <figure class="l1-plate" data-l1-parallax="-28">
-              <div class="l1-plate-frame">
+            <figure class="l1-plate" data-l1-parallax="-70">
+              <div class="l1-plate-frame" data-l1-mask="diagonal">
                 <img
                   class="l1-parallax-img"
                   src="../images/roast-smoke.jpg"
@@ -192,8 +204,8 @@
               </figcaption>
             </figure>
 
-            <figure class="l1-plate l1-plate--offset" data-l1-parallax="28">
-              <div class="l1-plate-frame">
+            <figure class="l1-plate l1-plate--offset" data-l1-parallax="70">
+              <div class="l1-plate-frame" data-l1-mask="diagonal">
                 <img
                   class="l1-parallax-img"
                   src="../images/ceramic-ritual.jpg"
@@ -229,37 +241,37 @@
           </div>
 
           <div class="ledger-grid" id="menu-cards-grid">
-            <article class="ledger-card frosted-panel" data-category="filter" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="filter" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">LOT 04 · HAND POUR</span><span class="ledger-price">$8.50</span></div>
               <h3>Guji Uraga Washed</h3>
               <p>Bergamot peel, white peach, crystalline jasmine finish. Ethiopia, 2,150m.</p>
               <div class="ledger-foot"><span>Smoked V60 · 288ml</span><span>93.0°C</span></div>
             </article>
-            <article class="ledger-card frosted-panel" data-category="filter" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="filter" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">LOT 07 · HAND POUR</span><span class="ledger-price">$9.50</span></div>
               <h3>Chiriquí Geisha Natural</h3>
               <p>Honeysuckle nectar, blood orange oil, long silky cacao nib persistence.</p>
               <div class="ledger-foot"><span>Origami · 250ml</span><span>91.5°C</span></div>
             </article>
-            <article class="ledger-card frosted-panel" data-category="espresso" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="espresso" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">9 BAR · ESPRESSO</span><span class="ledger-price">$6.50</span></div>
               <h3>Golden Crema Ristretto</h3>
               <p>Syrupy single-estate Colombian extraction with burnt caramel &amp; black fig.</p>
               <div class="ledger-foot"><span>Basalt Cup · 38g</span><span>93.5°C</span></div>
             </article>
-            <article class="ledger-card frosted-panel" data-category="espresso" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="espresso" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">NOCTURNAL · TONIC</span><span class="ledger-price">$7.50</span></div>
               <h3>Botanical Quinine Tonic</h3>
               <p>Chilled washed Kenyan double over clear hand-chiseled ice and cinchona bark.</p>
               <div class="ledger-foot"><span>Fluted Glass · 220ml</span><span>4.0°C</span></div>
             </article>
-            <article class="ledger-card frosted-panel" data-category="bakery" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="bakery" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">DECK OVEN · VIENNOISERIE</span><span class="ledger-price">$6.50</span></div>
               <h3>Smoked Cardamom Brioche</h3>
               <p>48-hour cultured butter lamination brushed with toasted brown-butter glaze.</p>
               <div class="ledger-foot"><span>Morning Service</span><span>48h Ferment</span></div>
             </article>
-            <article class="ledger-card frosted-panel" data-category="bakery" data-l1-card>
+            <article class="ledger-card frosted-panel" data-category="bakery" data-l1-card data-l1-tilt>
               <div class="ledger-top"><span class="mono-tag">COPPER MOLD · PATISSERIE</span><span class="ledger-price">$7.00</span></div>
               <h3>Tahitian Vanilla Canelé</h3>
               <p>Beeswax-seared caramelized shell with custard steeped in espresso leaf.</p>
@@ -278,7 +290,7 @@
             <p class="l1-body">
               Friday through Sunday at 10:00 and 15:00, join our head roaster for a guided three-course extraction contrasting washed, honey, and anaerobic harvests.
             </p>
-            <button type="button" class="cta-gold-pill" data-open-booking aria-haspopup="dialog" aria-controls="booking-dialog">
+            <button type="button" class="cta-gold-pill" data-l1-magnetic data-open-booking aria-haspopup="dialog" aria-controls="booking-dialog">
               Reserve Tasting Seat
             </button>
           </div>

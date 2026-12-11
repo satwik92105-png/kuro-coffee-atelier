@@ -2,22 +2,89 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { createViewportGuard } from '../shared/motion-core.js';
 
-const TRAIL_LEN = 8;
+// Pass 1: Real-Time Curl-Noise & Pointer Wake Fluid Ping-Pong Shaders (RGBA8 Safe)
+const FULL_VERT = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
+  }
+`;
 
-// Layer 1 + Layer 3: Sculptural 64x64 Fresnel Obsidian & Specular Silk Terrain + Lusion 8-Point Wake
+const FLUID_FRAG = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uPrev;
+  uniform vec2 uTexel;
+  uniform vec2 uPointer;
+  uniform vec2 uPointerDelta;
+  uniform float uTime;
+  uniform float uScrollVelocity;
+  uniform float uShockwave;
+  varying vec2 vUv;
+
+  float hash(vec2 p) {
+    return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+  }
+
+  float noise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    vec2 u = f * f * (3.0 - 2.0 * f);
+    return mix(
+      mix(hash(i), hash(i + vec2(1.0, 0.0)), u.x),
+      mix(hash(i + vec2(0.0, 1.0)), hash(i + vec2(1.0, 1.0)), u.x),
+      u.y
+    );
+  }
+
+  void main() {
+    float n1 = noise(vUv * 4.5 + vec2(uTime * 0.14, -uTime * 0.11));
+    float n2 = noise(vUv * 4.5 + vec2(-uTime * 0.12 + 3.1, uTime * 0.15));
+    vec2 curl = (vec2(n1, n2) - 0.5) * 0.0055;
+    curl.y += uScrollVelocity * 0.0045;
+
+    // 5-tap mild advection + diffusion
+    vec4 center = texture2D(uPrev, clamp(vUv - curl, 0.002, 0.998));
+    vec4 blur = (
+      texture2D(uPrev, clamp(vUv - curl + vec2(uTexel.x, 0.0), 0.002, 0.998)) +
+      texture2D(uPrev, clamp(vUv - curl - vec2(uTexel.x, 0.0), 0.002, 0.998)) +
+      texture2D(uPrev, clamp(vUv - curl + vec2(0.0, uTexel.y), 0.002, 0.998)) +
+      texture2D(uPrev, clamp(vUv - curl - vec2(0.0, uTexel.y), 0.002, 0.998))
+    ) * 0.25;
+
+    vec4 prev = mix(center, blur, 0.28);
+    float density = prev.r * 0.958;
+    vec2 flow = (prev.gb - 0.5) * 0.94;
+
+    float d = distance(vUv, uPointer);
+    float speed = clamp(length(uPointerDelta) * 28.0, 0.08, 1.0);
+    float splat = exp(-d * d * 135.0) * speed;
+    density = clamp(density + splat * 0.58 + abs(uScrollVelocity) * 0.012 * n1, 0.0, 1.0);
+    flow = clamp(flow + normalize(uPointerDelta + 0.0001) * splat * 0.48, -0.5, 0.5);
+
+    if (uShockwave > 0.005) {
+      float ring = exp(-pow(abs(d - (1.0 - uShockwave) * 0.72) * 18.0, 2.0)) * uShockwave;
+      density = clamp(density + ring * 0.65, 0.0, 1.0);
+    }
+
+    gl_FragColor = vec4(density, flow.x + 0.5, flow.y + 0.5, clamp(splat + uShockwave * 0.5, 0.0, 1.0));
+  }
+`;
+
+// Pass 2: 64x64 Fresnel Silk + Caustic Terrain reacting directly to Live Fluid Texture
 const LANDSCAPE_VERT = /* glsl */ `
   uniform float uTime;
   uniform float uScrollVelocity;
-  uniform vec3 uTrail[${TRAIL_LEN}];
+  uniform sampler2D uFluidTex;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying float vElevation;
-  varying float vWake;
+  varying float vFluid;
   varying vec2 vSurfUv;
 
   void main() {
     vec3 pos = position;
-    float surge = 1.0 + clamp(abs(uScrollVelocity) * 0.42, 0.0, 1.25);
+    float surge = 1.0 + clamp(abs(uScrollVelocity) * 0.4, 0.0, 1.15);
     float px = pos.x * 0.4 + uTime * 0.24 * surge;
     float py = pos.y * 0.34 - uTime * 0.19;
     float pz = (pos.x * 0.55 - pos.y * 0.45) * 0.28 + uTime * 0.14;
@@ -29,20 +96,12 @@ const LANDSCAPE_VERT = /* glsl */ `
     float sPz = sin(pz);
     float cPz = cos(pz);
 
-    vec2 surfN = pos.xy * vec2(0.028, 0.038) + 0.5;
-    float wake = 0.0;
-    for (int i = 0; i < ${TRAIL_LEN}; i++) {
-      vec3 tr = uTrail[i];
-      if (tr.z > 0.005) {
-        vec2 d = surfN - tr.xy;
-        wake += exp(-dot(d, d) * 44.0) * tr.z;
-      }
-    }
-    wake = clamp(wake, 0.0, 1.4);
+    vec2 fluidUv = clamp(pos.xy * vec2(0.032, 0.044) + 0.5, 0.01, 0.99);
+    float fluid = texture2D(uFluidTex, fluidUv).r;
 
-    float h = (sPx * cPy + sPz * 0.42) * 0.88 + wake * 0.55;
-    float dhdx = (cPx * 0.4 * cPy + cPz * 0.154 * 0.42) * 0.88;
-    float dhdy = (-sPx * sPy * 0.34 - cPz * 0.126 * 0.42) * 0.88;
+    float h = (sPx * cPy + sPz * 0.42) * 0.92 + fluid * 0.72;
+    float dhdx = (cPx * 0.4 * cPy + cPz * 0.154 * 0.42) * 0.92;
+    float dhdy = (-sPx * sPy * 0.34 - cPz * 0.126 * 0.42) * 0.92;
     pos.z += h;
 
     vec3 objNormal = normalize(vec3(-dhdx, -dhdy, 1.0));
@@ -50,7 +109,7 @@ const LANDSCAPE_VERT = /* glsl */ `
     vNormalView = normalize(normalMatrix * objNormal);
     vViewPos = -mvPos.xyz;
     vElevation = h;
-    vWake = wake;
+    vFluid = fluid;
     vSurfUv = pos.xy;
     gl_Position = projectionMatrix * mvPos;
   }
@@ -66,7 +125,7 @@ const LANDSCAPE_FRAG = /* glsl */ `
   varying vec3 vNormalView;
   varying vec3 vViewPos;
   varying float vElevation;
-  varying float vWake;
+  varying float vFluid;
   varying vec2 vSurfUv;
 
   void main() {
@@ -80,32 +139,27 @@ const LANDSCAPE_FRAG = /* glsl */ `
     nh1_4 *= nh1_4;
     float spec1 = nh1_4 * nh1_4 * nh1_4;
 
-    vec3 L2 = normalize(vec3(-0.65, 0.35, 0.65));
-    vec3 H2 = normalize(L2 + V);
-    float nh2 = max(dot(N, H2), 0.0);
-    float spec2 = nh2 * nh2 * nh2 * nh2;
-
     float f1 = clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0);
     float fresnel = f1 * f1 * f1;
     float ridge = clamp(vElevation * 0.52 + 0.45, 0.0, 1.0);
 
-    float veinWave = abs(fract(vElevation * 2.4 + vSurfUv.x * 0.055 - uTime * 0.055) - 0.5);
-    float caustic = smoothstep(0.06, 0.0, veinWave) * (0.24 + ridge * 0.44);
+    float veinWave = abs(fract(vElevation * 2.5 + vSurfUv.x * 0.055 - uTime * 0.06) - 0.5);
+    float caustic = smoothstep(0.065, 0.0, veinWave) * (0.28 + ridge * 0.48);
 
-    vec3 col = mix(uBaseColor, uCrestColor, ridge * 0.84);
-    col += uRimColor * fresnel * (0.64 + ridge * 0.5);
-    col += uRimColor * caustic * 0.48;
-    col += mix(uRimColor, vec3(0.96, 0.94, 0.90), 0.55) * (spec1 * 0.46 + spec2 * 0.18);
-    col += mix(uRimColor, vec3(0.98, 0.95, 0.88), 0.4) * vWake * 0.44;
+    vec3 col = mix(uBaseColor, uCrestColor, ridge * 0.85);
+    col += uRimColor * fresnel * (0.68 + ridge * 0.55);
+    col += uRimColor * caustic * 0.52;
+    col += mix(uRimColor, vec3(0.98, 0.95, 0.90), 0.55) * spec1 * 0.52;
+    col += mix(uRimColor, vec3(1.0, 0.94, 0.84), 0.45) * vFluid * 0.48;
 
     float depthSq = dot(vViewPos, vViewPos);
-    float fogFactor = clamp(depthSq * uFogDensity * uFogDensity * 0.52, 0.0, 0.94);
+    float fogFactor = clamp(depthSq * uFogDensity * uFogDensity * 0.5, 0.0, 0.92);
     col = mix(col, uBaseColor, fogFactor);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-// Layer 2: Volumetric Light Shafts (God Rays)
+// Volumetric Light Shafts
 const RAY_VERT = /* glsl */ `
   uniform float uScrollVelocity;
   uniform vec2 uMouse;
@@ -140,14 +194,14 @@ const RAY_FRAG = /* glsl */ `
   }
 `;
 
-// Layer 4: Multi-Plane Depth Bokeh + Scroll Kinetic Streaks + Pointer Aroma Swirl
+// 1,000 Multi-Plane Depth Bokeh + Scroll Kinetic Streaks
 const BOKEH_VERT = /* glsl */ `
   attribute float aScale;
   attribute float aPhase;
   attribute float aDepthLayer;
   uniform float uTime;
   uniform float uScrollVelocity;
-  uniform vec3 uTrail[4];
+  uniform vec2 uPointerWorld;
   uniform float uDpr;
   varying float vAlpha;
   varying float vStretch;
@@ -159,24 +213,18 @@ const BOKEH_VERT = /* glsl */ `
     pos.y += cos(t * 0.82 + pos.x * 0.34) * 0.36;
     pos.z += uScrollVelocity * aDepthLayer * 1.15;
 
-    float swirlGlow = 0.0;
-    for (int i = 0; i < 4; i++) {
-      vec3 tr = uTrail[i];
-      vec2 pw = (tr.xy - 0.5) * vec2(16.0, 9.0);
-      vec2 d = pos.xy - pw;
-      float inf = exp(-dot(d, d) * 0.32) * tr.z;
-      vec2 tangent = vec2(-d.y, d.x);
-      pos.xy += normalize(d + tangent * 0.8 + vec2(0.0001)) * inf * 0.72;
-      swirlGlow += inf;
-    }
+    vec2 d = pos.xy - uPointerWorld;
+    float inf = exp(-dot(d, d) * 0.24);
+    vec2 tangent = vec2(-d.y, d.x);
+    pos.xy += normalize(d + tangent * 0.75 + vec2(0.0001)) * inf * 0.78;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float distToCam = max(0.85, -mvPos.z);
     float isFg = step(0.88, aDepthLayer);
-    float sizeMul = mix(96.0, 155.0, isFg);
+    float sizeMul = mix(96.0, 145.0, isFg);
     gl_PointSize = clamp(aScale * uDpr * (sizeMul / distToCam), 2.5, mix(15.0, 24.0, isFg));
-    float baseA = mix(0.42 + 0.32 * sin(t * 1.4), 0.17 + 0.08 * sin(t), isFg);
-    vAlpha = clamp((19.0 - distToCam) * 0.062, 0.0, 1.0) * (baseA + clamp(swirlGlow * 0.35, 0.0, 0.35));
+    float baseA = mix(0.45 + 0.32 * sin(t * 1.4), 0.18 + 0.08 * sin(t), isFg);
+    vAlpha = clamp((19.0 - distToCam) * 0.062, 0.0, 1.0) * (baseA + inf * 0.32);
     vStretch = clamp(abs(uScrollVelocity) * 1.85, 0.0, 0.7);
     gl_Position = projectionMatrix * mvPos;
   }
@@ -198,7 +246,7 @@ const BOKEH_FRAG = /* glsl */ `
   }
 `;
 
-// DOM-Synced 28x28 Silk Cloth Media Planes (Spotlight-Faded for 3D Background Visibility)
+// DOM-Synced Media Planes
 const PLANE_VERT = /* glsl */ `
   uniform float uScrollVelocity;
   uniform float uHover;
@@ -208,9 +256,9 @@ const PLANE_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 pos = position;
-    float wave = sin(uv.x * 3.14159265) * uScrollVelocity * 0.065;
+    float wave = sin(uv.x * 3.14159265) * uScrollVelocity * 0.072;
     float dist = distance(uv, uHoverUv);
-    float bulge = smoothstep(0.45, 0.0, dist) * uHover * 0.028;
+    float bulge = smoothstep(0.45, 0.0, dist) * uHover * 0.032;
     pos.y += wave;
     pos.z += bulge;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
@@ -265,12 +313,12 @@ const PLANE_FRAG = /* glsl */ `
 
     if (uHover > 0.005) {
       float dist = distance(vUv, uHoverUv);
-      float ripple = sin(dist * 24.0 - uTime * 4.5) * smoothstep(0.42, 0.0, dist) * uHover * 0.01;
+      float ripple = sin(dist * 24.0 - uTime * 4.5) * smoothstep(0.42, 0.0, dist) * uHover * 0.012;
       vec2 dir = normalize(vUv - uHoverUv + 0.0001);
       uv += dir * ripple;
     }
 
-    float rgbShift = abs(uScrollVelocity) * 0.007 + uHover * 0.0022;
+    float rgbShift = abs(uScrollVelocity) * 0.008 + uHover * 0.0026;
     vec3 rgb;
     if (rgbShift > 0.0005) {
       rgb.r = texture2D(uTexture, clamp(uv + vec2(rgbShift, 0.0), 0.001, 0.999)).r;
@@ -286,12 +334,64 @@ const PLANE_FRAG = /* glsl */ `
   }
 `;
 
+// Pass 4: Cinema Post-Processing Composite (Halation Bloom + Fluid Smoke Overlay + Chromatic Fringe + Micro Film Grain + Vignette)
+const POST_FRAG = /* glsl */ `
+  precision highp float;
+  uniform sampler2D uSceneTex;
+  uniform sampler2D uFluidTex;
+  uniform vec2 uTexel;
+  uniform vec3 uRimColor;
+  uniform float uScrollVelocity;
+  uniform float uShockwave;
+  uniform float uTime;
+  varying vec2 vUv;
+
+  float grain(vec2 p) {
+    return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 7.3) * 43758.5453);
+  }
+
+  void main() {
+    vec2 center = vUv - 0.5;
+    float edgeDist = length(center);
+    float ca = (abs(uScrollVelocity) * 0.0042 + uShockwave * 0.012) * edgeDist;
+    vec2 dir = normalize(center + 0.0001) * ca;
+
+    float r = texture2D(uSceneTex, clamp(vUv + dir, 0.001, 0.999)).r;
+    float g = texture2D(uSceneTex, vUv).g;
+    float b = texture2D(uSceneTex, clamp(vUv - dir, 0.001, 0.999)).b;
+    vec3 col = vec3(r, g, b);
+
+    // 4-tap Diagonal Cinema Halation Bloom
+    vec2 o = uTexel * 4.5;
+    vec3 bloomTap = (
+      texture2D(uSceneTex, clamp(vUv + vec2(o.x, o.y), 0.001, 0.999)).rgb +
+      texture2D(uSceneTex, clamp(vUv + vec2(-o.x, o.y), 0.001, 0.999)).rgb +
+      texture2D(uSceneTex, clamp(vUv + vec2(o.x, -o.y), 0.001, 0.999)).rgb +
+      texture2D(uSceneTex, clamp(vUv + vec2(-o.x, -o.y), 0.001, 0.999)).rgb
+    ) * 0.25;
+    float luma = dot(bloomTap, vec3(0.299, 0.587, 0.114));
+    float bloomMask = smoothstep(0.32, 0.95, luma);
+    col += mix(bloomTap, uRimColor, 0.35) * bloomMask * 0.32;
+
+    // Live Fluid Smoke / Pointer Wake Glow Composite
+    vec4 fl = texture2D(uFluidTex, vUv);
+    col += uRimColor * fl.r * 0.16;
+
+    // Subtle analog film grain + warm optical vignette
+    float n = (grain(vUv * 800.0) - 0.5) * 0.032;
+    col += n;
+    col *= smoothstep(1.22, 0.35, edgeDist * 1.15);
+
+    gl_FragColor = vec4(col, 1.0);
+  }
+`;
+
 const CAMERA_KEYFRAMES = [
-  { p: 0.0, pos: new THREE.Vector3(0.0, 0.6, 6.2) },
-  { p: 0.25, pos: new THREE.Vector3(-0.9, 1.1, 4.9) },
-  { p: 0.5, pos: new THREE.Vector3(1.1, 0.3, 4.4) },
-  { p: 0.75, pos: new THREE.Vector3(-0.5, 1.8, 5.5) },
-  { p: 1.0, pos: new THREE.Vector3(0.0, 0.4, 6.8) },
+  { p: 0.0, pos: new THREE.Vector3(0.0, 0.65, 6.1) },
+  { p: 0.25, pos: new THREE.Vector3(-0.95, 1.15, 4.85) },
+  { p: 0.5, pos: new THREE.Vector3(1.15, 0.32, 4.35) },
+  { p: 0.75, pos: new THREE.Vector3(-0.52, 1.75, 5.45) },
+  { p: 1.0, pos: new THREE.Vector3(0.0, 0.42, 6.75) },
 ];
 
 function sampleCameraSpline(progress, outVec) {
@@ -313,7 +413,7 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
 
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas, alpha: true, antialias: false, powerPreference: 'high-performance' });
+    renderer = new THREE.WebGLRenderer({ canvas, alpha: false, antialias: false, powerPreference: 'high-performance' });
   } catch {
     return null;
   }
@@ -323,25 +423,62 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   renderer.setSize(window.innerWidth, window.innerHeight, false);
   renderer.autoClear = false;
 
+  const rtOpts = {
+    minFilter: THREE.LinearFilter,
+    magFilter: THREE.LinearFilter,
+    format: THREE.RGBAFormat,
+    type: THREE.UnsignedByteType,
+    depthBuffer: false,
+    stencilBuffer: false,
+  };
+
+  let fluidA = new THREE.WebGLRenderTarget(384, 216, rtOpts);
+  let fluidB = new THREE.WebGLRenderTarget(384, 216, rtOpts);
+  const sceneRT = new THREE.WebGLRenderTarget(
+    Math.max(1, Math.round(window.innerWidth * dpr)),
+    Math.max(1, Math.round(window.innerHeight * dpr)),
+    rtOpts
+  );
+
+  // Pass 1: Fluid simulation scene
+  const fluidCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+  const quadGeo = new THREE.PlaneGeometry(2, 2);
+  const fluidUniforms = {
+    uPrev: { value: fluidA.texture },
+    uTexel: { value: new THREE.Vector2(1 / 384, 1 / 216) },
+    uPointer: { value: new THREE.Vector2(0.5, 0.5) },
+    uPointerDelta: { value: new THREE.Vector2(0, 0) },
+    uTime: { value: 0 },
+    uScrollVelocity: { value: 0 },
+    uShockwave: { value: 0 },
+  };
+  const fluidScene = new THREE.Scene();
+  const fluidMat = new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: FLUID_FRAG, uniforms: fluidUniforms, depthWrite: false, depthTest: false });
+  fluidScene.add(new THREE.Mesh(quadGeo, fluidMat));
+
+  // Pass 2: 3D Spatial World
   const bg3dScene = new THREE.Scene();
   const perspCam = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 80);
   perspCam.position.copy(CAMERA_KEYFRAMES[0].pos);
   const camTarget = CAMERA_KEYFRAMES[0].pos.clone();
   const splineTarget = new THREE.Vector3();
 
-  const targetBase = new THREE.Color('#0A0908');
-  const targetCrest = new THREE.Color('#382314');
-  const targetRim = new THREE.Color('#C8A87E');
-  const trailArray = Array.from({ length: TRAIL_LEN }, () => new THREE.Vector3(0.5, 0.5, 0));
+  let chapterBase = '#0A0908';
+  let chapterCrest = '#382314';
+  let chapterRim = '#C8A87E';
+  let moodTint = null; // When user clicks Origin Switcher, blends actively!
+  const targetBase = new THREE.Color(chapterBase);
+  const targetCrest = new THREE.Color(chapterCrest);
+  const targetRim = new THREE.Color(chapterRim);
 
   const landscapeUniforms = {
     uTime: { value: 0 },
     uScrollVelocity: { value: 0 },
-    uTrail: { value: trailArray },
-    uBaseColor: { value: new THREE.Color('#0A0908') },
-    uCrestColor: { value: new THREE.Color('#382314') },
-    uRimColor: { value: new THREE.Color('#C8A87E') },
-    uFogDensity: { value: 0.062 },
+    uFluidTex: { value: fluidB.texture },
+    uBaseColor: { value: new THREE.Color(chapterBase) },
+    uCrestColor: { value: new THREE.Color(chapterCrest) },
+    uRimColor: { value: new THREE.Color(chapterRim) },
+    uFogDensity: { value: 0.058 },
   };
   const landscapeGeo = new THREE.PlaneGeometry(36, 26, 64, 64);
   const landscapeMat = new THREE.ShaderMaterial({
@@ -358,10 +495,10 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   bg3dScene.add(landscapeMesh);
 
   const rayConfigs = [
-    { x: -5.2, y: 2.2, z: -6.5, rotZ: -0.44, w: 4.2, h: 22, phase: 0.4, intensity: 0.085 },
-    { x: -1.1, y: 2.6, z: -5.0, rotZ: -0.38, w: 3.8, h: 24, phase: 1.9, intensity: 0.095 },
-    { x: 2.8, y: 2.0, z: -6.8, rotZ: -0.49, w: 4.6, h: 22, phase: 3.4, intensity: 0.08 },
-    { x: 6.0, y: 2.4, z: -5.8, rotZ: -0.41, w: 4.0, h: 24, phase: 5.1, intensity: 0.085 },
+    { x: -5.2, y: 2.2, z: -6.5, rotZ: -0.44, w: 4.2, h: 22, phase: 0.4, intensity: 0.095 },
+    { x: -1.1, y: 2.6, z: -5.0, rotZ: -0.38, w: 3.8, h: 24, phase: 1.9, intensity: 0.105 },
+    { x: 2.8, y: 2.0, z: -6.8, rotZ: -0.49, w: 4.6, h: 22, phase: 3.4, intensity: 0.088 },
+    { x: 6.0, y: 2.4, z: -5.8, rotZ: -0.41, w: 4.0, h: 24, phase: 5.1, intensity: 0.095 },
   ];
   const rayGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
   const rays = rayConfigs.map((cfg) => {
@@ -391,7 +528,7 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
     return { mesh, mat, uniforms };
   });
 
-  const PARTICLE_COUNT = 920;
+  const PARTICLE_COUNT = 1000;
   const pPos = new Float32Array(PARTICLE_COUNT * 3);
   const pScales = new Float32Array(PARTICLE_COUNT);
   const pPhases = new Float32Array(PARTICLE_COUNT);
@@ -403,7 +540,7 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
     const r1 = s1 - Math.floor(s1);
     const r2 = s2 - Math.floor(s2);
     const r3 = s3 - Math.floor(s3);
-    const isFg = i >= PARTICLE_COUNT * 0.92;
+    const isFg = i >= PARTICLE_COUNT * 0.9;
     pPos[i * 3] = (r1 - 0.5) * 22.0;
     pPos[i * 3 + 1] = (r2 - 0.5) * 12.5;
     pPos[i * 3 + 2] = isFg ? -0.6 + r3 * 2.8 : -12.0 + r3 * 11.2;
@@ -420,7 +557,7 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   const bokehUniforms = {
     uTime: { value: 0 },
     uScrollVelocity: { value: 0 },
-    uTrail: { value: trailArray.slice(0, 4) },
+    uPointerWorld: { value: new THREE.Vector2(0, 0) },
     uDpr: { value: dpr },
     uParticleColor: { value: new THREE.Color('#DCC8B0') },
   };
@@ -437,7 +574,7 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   bokehPoints.renderOrder = -1;
   bg3dScene.add(bokehPoints);
 
-  // PASS 2: Orthographic Media Planes
+  // Pass 3: DOM-Synced Media Planes
   const mediaScene = new THREE.Scene();
   const orthoCam = new THREE.OrthographicCamera(
     -window.innerWidth / 2,
@@ -574,6 +711,20 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
     planes.push(rec);
   });
 
+  // Pass 4: Post-Processing Composite Scene
+  const postUniforms = {
+    uSceneTex: { value: sceneRT.texture },
+    uFluidTex: { value: fluidB.texture },
+    uTexel: { value: new THREE.Vector2(1 / Math.max(1, window.innerWidth), 1 / Math.max(1, window.innerHeight)) },
+    uRimColor: { value: new THREE.Color(chapterRim) },
+    uScrollVelocity: { value: 0 },
+    uShockwave: { value: 0 },
+    uTime: { value: 0 },
+  };
+  const postScene = new THREE.Scene();
+  const postMat = new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: POST_FRAG, uniforms: postUniforms, depthWrite: false, depthTest: false });
+  postScene.add(new THREE.Mesh(quadGeo, postMat));
+
   const offsetWithin = (el, ancestor) => {
     let left = 0;
     let top = 0;
@@ -616,8 +767,10 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   };
 
   measurePlanes();
+  renderer.compile(fluidScene, fluidCam);
   renderer.compile(bg3dScene, perspCam);
   renderer.compile(mediaScene, orthoCam);
+  renderer.compile(postScene, fluidCam);
 
   let resizeTimer = null;
   const onResize = () => {
@@ -628,6 +781,8 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       const nextDpr = Math.min(window.devicePixelRatio || 1, 1.5);
       renderer.setPixelRatio(nextDpr);
       renderer.setSize(w, h, false);
+      sceneRT.setSize(Math.max(1, Math.round(w * nextDpr)), Math.max(1, Math.round(h * nextDpr)));
+      postUniforms.uTexel.value.set(1 / Math.max(1, w), 1 / Math.max(1, h));
       bokehUniforms.uDpr.value = nextDpr;
       perspCam.aspect = w / Math.max(1, h);
       perspCam.updateProjectionMatrix();
@@ -637,8 +792,6 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       orthoCam.bottom = -h / 2;
       orthoCam.updateProjectionMatrix();
       measurePlanes();
-      renderer.compile(bg3dScene, perspCam);
-      renderer.compile(mediaScene, orthoCam);
     }, 60);
   };
   window.addEventListener('resize', onResize, { passive: true });
@@ -650,14 +803,11 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
     ro.disconnect();
   });
 
-  const mouse = { tx: 0.5, ty: 0.5, cx: 0.5, cy: 0.5, wakeBoost: 0 };
+  const mouse = { tx: 0.5, ty: 0.5, cx: 0.5, cy: 0.5, prevCx: 0.5, prevCy: 0.5, wakeSeed: 0.35, shockwave: 0 };
   const onPM = (e) => {
-    const nx = e.clientX / Math.max(1, window.innerWidth);
-    const ny = 1 - e.clientY / Math.max(1, window.innerHeight);
-    const sp = Math.hypot(nx - mouse.tx, ny - mouse.ty);
-    mouse.tx = nx;
-    mouse.ty = ny;
-    mouse.wakeBoost = Math.min(1.0, mouse.wakeBoost + gsap.utils.clamp(0.18, 0.7, sp * 14.0));
+    mouse.tx = e.clientX / Math.max(1, window.innerWidth);
+    mouse.ty = 1 - e.clientY / Math.max(1, window.innerHeight);
+    mouse.wakeSeed = 1.0;
   };
   window.addEventListener('pointermove', onPM, { passive: true });
   cleanups.push(() => window.removeEventListener('pointermove', onPM));
@@ -672,6 +822,12 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
   let active = true;
   const t0 = performance.now();
 
+  const applyColors = () => {
+    targetBase.set(moodTint ? moodTint.base : chapterBase);
+    targetCrest.set(moodTint ? moodTint.crest : chapterCrest);
+    targetRim.set(moodTint ? moodTint.rim : chapterRim);
+  };
+
   const tick = () => {
     if (!active || tabHidden) return;
     const elapsed = (performance.now() - t0) * 0.001;
@@ -685,19 +841,38 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       (lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : nativeDelta) / 14
     );
     smoothVel += (rawVel - smoothVel) * 0.1;
-    mouse.cx += (mouse.tx - mouse.cx) * 0.12;
-    mouse.cy += (mouse.ty - mouse.cy) * 0.12;
-    mouse.wakeBoost *= 0.91;
+    mouse.prevCx = mouse.cx;
+    mouse.prevCy = mouse.cy;
+    mouse.cx += (mouse.tx - mouse.cx) * 0.14;
+    mouse.cy += (mouse.ty - mouse.cy) * 0.14;
+    const dx = mouse.cx - mouse.prevCx;
+    const dy = mouse.cy - mouse.prevCy;
+    mouse.shockwave *= 0.91;
 
-    for (let i = TRAIL_LEN - 1; i > 0; i--) {
-      trailArray[i].copy(trailArray[i - 1]);
-      trailArray[i].z *= 0.92;
-    }
-    trailArray[0].set(mouse.cx, mouse.cy, mouse.wakeBoost);
+    // Pass 1: Fluid ping-pong step
+    fluidUniforms.uPrev.value = fluidA.texture;
+    fluidUniforms.uPointer.value.set(mouse.cx, mouse.cy);
+    fluidUniforms.uPointerDelta.value.set(
+      dx + Math.sin(elapsed * 1.3) * 0.0005 * mouse.wakeSeed,
+      dy + Math.cos(elapsed * 1.1) * 0.0005 * mouse.wakeSeed
+    );
+    fluidUniforms.uTime.value = elapsed;
+    fluidUniforms.uScrollVelocity.value = smoothVel;
+    fluidUniforms.uShockwave.value = mouse.shockwave;
+    renderer.setRenderTarget(fluidB);
+    renderer.render(fluidScene, fluidCam);
 
-    landscapeUniforms.uBaseColor.value.lerp(targetBase, 0.06);
-    landscapeUniforms.uCrestColor.value.lerp(targetCrest, 0.06);
-    landscapeUniforms.uRimColor.value.lerp(targetRim, 0.06);
+    // Swap fluidA / fluidB
+    const tmp = fluidA;
+    fluidA = fluidB;
+    fluidB = tmp;
+    landscapeUniforms.uFluidTex.value = fluidA.texture;
+    postUniforms.uFluidTex.value = fluidA.texture;
+
+    // Update 3D uniforms & colors
+    landscapeUniforms.uBaseColor.value.lerp(targetBase, 0.065);
+    landscapeUniforms.uCrestColor.value.lerp(targetCrest, 0.065);
+    landscapeUniforms.uRimColor.value.lerp(targetRim, 0.065);
     landscapeUniforms.uTime.value = elapsed;
     landscapeUniforms.uScrollVelocity.value = smoothVel;
 
@@ -705,21 +880,23 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       r.uniforms.uTime.value = elapsed;
       r.uniforms.uScrollVelocity.value = smoothVel;
       r.uniforms.uMouse.value.set(mouse.cx, mouse.cy);
-      r.uniforms.uRayColor.value.lerp(targetRim, 0.06);
+      r.uniforms.uRayColor.value.lerp(targetRim, 0.065);
     });
 
     bokehUniforms.uTime.value = elapsed;
     bokehUniforms.uScrollVelocity.value = smoothVel;
-    bokehUniforms.uParticleColor.value.lerp(targetRim, 0.06);
+    bokehUniforms.uPointerWorld.value.set((mouse.cx - 0.5) * 14.0, (mouse.cy - 0.5) * 8.0);
+    bokehUniforms.uParticleColor.value.lerp(targetRim, 0.065);
 
     const docProg = getDocProgress ? getDocProgress() : 0;
     sampleCameraSpline(docProg, splineTarget);
-    camTarget.x = splineTarget.x + (mouse.cx - 0.5) * 0.7;
-    camTarget.y = splineTarget.y + (mouse.cy - 0.5) * 0.44;
+    camTarget.x = splineTarget.x + (mouse.cx - 0.5) * 0.72;
+    camTarget.y = splineTarget.y + (mouse.cy - 0.5) * 0.45;
     camTarget.z = splineTarget.z;
-    perspCam.position.lerp(camTarget, 0.06);
+    perspCam.position.lerp(camTarget, 0.065);
     perspCam.lookAt((mouse.cx - 0.5) * 0.45, -0.25 + (mouse.cy - 0.5) * 0.2, -4.5);
 
+    // Update visible DOM-synced media planes
     const w = window.innerWidth;
     const h = window.innerHeight;
     const hState = getHorizontalState ? getHorizontalState() : null;
@@ -766,15 +943,29 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       p.uniforms.uHover.value += (p.targetHover - p.uniforms.uHover.value) * 0.12;
     }
 
+    // Pass 2 + Pass 3: Render 3D world + media planes into sceneRT
+    renderer.setRenderTarget(sceneRT);
     renderer.clearColor();
     renderer.render(bg3dScene, perspCam);
     renderer.render(mediaScene, orthoCam);
+
+    // Pass 4: Post-Processing composite to canvas
+    postUniforms.uRimColor.value.lerp(targetRim, 0.065);
+    postUniforms.uScrollVelocity.value = smoothVel;
+    postUniforms.uShockwave.value = mouse.shockwave;
+    postUniforms.uTime.value = elapsed;
+    renderer.setRenderTarget(null);
+    renderer.clearColor();
+    renderer.render(postScene, fluidCam);
   };
 
   gsap.ticker.add(tick);
 
   return {
     measure: measurePlanes,
+    triggerShockwave: () => {
+      mouse.shockwave = 1.0;
+    },
     setHeroUniforms: ({ zoom, clipInset, radiusPx }) => {
       const hp = planes.find((p) => p.isHero);
       if (!hp) return;
@@ -802,18 +993,24 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       });
     },
     setThemeColors: (hexBase, hexCrest, hexRim = '#C8A87E') => {
-      targetBase.set(hexBase);
-      targetCrest.set(hexCrest);
-      if (hexRim) targetRim.set(hexRim);
+      chapterBase = hexBase;
+      chapterCrest = hexCrest;
+      chapterRim = hexRim;
+      applyColors();
+    },
+    setOriginMood: (mood) => {
+      moodTint = mood || null;
+      applyColors();
+      mouse.shockwave = Math.max(mouse.shockwave, 0.72);
     },
     getStats: () => ({
       tier: 3,
       hasContext: Boolean(renderer.getContext()),
       dpr: renderer.getPixelRatio(),
+      fluidSimReady: Boolean(fluidA && fluidB && fluidUniforms),
+      postProcessingReady: Boolean(sceneRT && postScene),
       landscapeReady: Boolean(landscapeMesh && landscapeGeo.attributes.position.count >= 65 * 65),
       godRayCount: rays.length,
-      trailActive: trailArray.length === TRAIL_LEN,
-      wakeEnergy: Number(trailArray.reduce((sum, v) => sum + v.z, 0).toFixed(4)),
       particleCount: PARTICLE_COUNT,
       camPos: [
         Number(perspCam.position.x.toFixed(3)),
@@ -839,11 +1036,17 @@ export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParal
       });
       rays.forEach((r) => r.mat.dispose());
       rayGeo.dispose();
+      quadGeo.dispose();
       sharedGeo.dispose();
       landscapeGeo.dispose();
       landscapeMat.dispose();
       bokehGeo.dispose();
       bokehMat.dispose();
+      fluidMat.dispose();
+      postMat.dispose();
+      fluidA.dispose();
+      fluidB.dispose();
+      sceneRT.dispose();
       renderer.dispose();
     },
   };

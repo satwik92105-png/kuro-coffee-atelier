@@ -31,10 +31,13 @@ export function initCursorHUD(lenis) {
       lastProgress: -1,
       hoverMode: null,
       portalVisible: false,
+      pointerMoved: false,
+      isMoving: false,
       scrollTimer: null,
     };
 
     const onMove = (e) => {
+      state.pointerMoved = true;
       state.tx = e.clientX;
       state.ty = e.clientY;
       gsap.set(dot, { x: state.tx, y: state.ty, xPercent: -50, yPercent: -50, opacity: 1, force3D: true });
@@ -125,10 +128,30 @@ export function initCursorHUD(lenis) {
       }
 
       if (Math.abs(rawVel) > 0.35) {
-        chevron.textContent = rawVel > 0 ? '↓' : '↑';
-        ringWrap.classList.add('is-scrolling');
+        state.isMoving = true;
+        chevron.textContent = rawVel > 0 ? 'SCROLL ↓' : 'SCROLL ↑';
         clearTimeout(state.scrollTimer);
-        state.scrollTimer = setTimeout(() => ringWrap.classList.remove('is-scrolling'), 180);
+        state.scrollTimer = setTimeout(() => (state.isMoving = false), 220);
+      }
+
+      if (!state.hoverMode) {
+        if (state.isMoving) {
+          ringWrap.classList.add('is-scroll-badge');
+          dot.style.opacity = '0';
+        } else if (progress < 0.02) {
+          chevron.textContent = 'SCROLL ↓';
+          ringWrap.classList.add('is-scroll-badge');
+          dot.style.opacity = '0';
+        } else if (progress > 0.94) {
+          chevron.textContent = 'TOP ↑';
+          ringWrap.classList.add('is-scroll-badge');
+          dot.style.opacity = '0';
+        } else {
+          ringWrap.classList.remove('is-scroll-badge');
+          dot.style.opacity = state.pointerMoved ? '1' : '0';
+        }
+      } else {
+        ringWrap.classList.remove('is-scroll-badge');
       }
 
       gsap.set(ringWrap, {

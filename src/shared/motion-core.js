@@ -58,7 +58,7 @@ export function createViewportGuard(element, { onEnter, onLeave, rootMargin = '1
   return () => observer.disconnect();
 }
 
-export function wireCommonUI({ getLenis, onToggleMotion, onFilterRefresh }) {
+export function wireCommonUI({ getLenis, onToggleMotion, onFilterRefresh, wrapTransition }) {
   const motionToggleBtn = document.querySelector('[data-motion-toggle]');
   let enabled = true;
 
@@ -100,15 +100,23 @@ export function wireCommonUI({ getLenis, onToggleMotion, onFilterRefresh }) {
   const openDialog = (trigger) => {
     if (!dialog) return;
     lastTrigger = trigger;
-    dialog.hidden = false;
-    getLenis?.()?.stop();
-    dialog.querySelector('select, input, button')?.focus();
+    const exec = () => {
+      dialog.hidden = false;
+      getLenis?.()?.stop();
+      dialog.querySelector('select, input, button')?.focus();
+    };
+    if (wrapTransition) wrapTransition(exec);
+    else exec();
   };
   const closeDialog = () => {
     if (!dialog) return;
-    dialog.hidden = true;
-    getLenis?.()?.start();
-    lastTrigger?.focus();
+    const exec = () => {
+      dialog.hidden = true;
+      getLenis?.()?.start();
+      lastTrigger?.focus();
+    };
+    if (wrapTransition) wrapTransition(exec);
+    else exec();
   };
 
   openBtns.forEach((b) => b.addEventListener('click', () => openDialog(b)));

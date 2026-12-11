@@ -41,7 +41,8 @@ const BACKDROP_FRAG = /* glsl */ `
     float glow = smoothstep(0.55, 0.0, d) * 0.12;
     float wave = noise(uv * 2.6 + vec2(uTime * 0.05, -uTime * 0.03 + abs(uScrollVelocity) * 0.06));
     vec3 col = mix(uColorA, uColorB, smoothstep(0.2, 0.9, wave * 0.65 + glow));
-    gl_FragColor = vec4(col, 1.0);
+    float grain = (hash(uv * 700.0 + uTime * 3.1) - 0.5) * 0.024;
+    gl_FragColor = vec4(col + grain, 1.0);
   }
 `;
 

@@ -100,8 +100,19 @@ body.l2-cursor-active .l2-spotlight {
   opacity: 0;
   transition: opacity 0.18s ease;
 }
-.l2-cursor-ring-wrap.is-scrolling .l2-cursor-chevron {
-  opacity: 0.94;
+.l2-cursor-ring-wrap.is-scroll-badge {
+  width: 78px;
+  height: 26px;
+  background: rgba(17, 14, 12, 0.78);
+  border: 1px solid rgba(200, 168, 126, 0.34);
+}
+.l2-cursor-ring-wrap.is-scroll-badge .l2-cursor-ring {
+  opacity: 0;
+  transform: scale(1.22) rotate(-90deg);
+}
+.l2-cursor-ring-wrap.is-scroll-badge .l2-cursor-chevron {
+  opacity: 0.95;
+  white-space: nowrap;
 }
 .l2-cursor-ring-wrap.is-pill {
   width: 84px;
