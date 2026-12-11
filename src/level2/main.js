@@ -1,10 +1,8 @@
 import { initMotionCore, wireCommonUI } from '../shared/motion-core.js';
-import { createAudioEngine } from './audio-engine.js';
 import { mountLevel3Studio } from './choreography3d.js';
 
 let motionEnabled = true;
 let core = initMotionCore({ enabled: true });
-const audio = createAudioEngine();
 
 const loadLevel3WebGL = (opts) => import('./spatial-webgl.js').then((m) => m.initSpatial3DWebGL(opts));
 
@@ -13,18 +11,6 @@ let studio = mountLevel3Studio(document.body, {
   enabled: true,
   skipPreloader: false,
   loadWebGL: loadLevel3WebGL,
-  audio,
-});
-
-// Wire Sound Waveform Toggle
-const soundBtn = document.querySelector('[data-l3-sound-toggle]');
-const soundLabel = soundBtn?.querySelector('.l3-sound-label');
-soundBtn?.addEventListener('click', () => {
-  const on = audio.toggle();
-  soundBtn.classList.toggle('is-on', on);
-  soundBtn.setAttribute('aria-pressed', String(on));
-  if (soundLabel) soundLabel.textContent = on ? 'Sound: ON' : 'Sound: OFF';
-  if (on) audio.playOriginChord(studio.getStats().activeOrigin || 'ethiopia');
 });
 
 wireCommonUI({
@@ -40,7 +26,6 @@ wireCommonUI({
       enabled: next,
       skipPreloader: true,
       loadWebGL: loadLevel3WebGL,
-      audio,
     });
   },
   onFilterRefresh: () => studio.refresh?.(),
@@ -69,7 +54,6 @@ window.__kuroTier = {
   tier: 2,
   getStats: () => ({ tier: 2, ...(studio.getStats?.() || {}) }),
   getWebGLStats: () => studio.getStats?.()?.webgl || null,
-  setOriginMood: (id) => studio.setOriginMood?.(id, { playSound: false }),
+  setOriginMood: (id) => studio.setOriginMood?.(id),
   triggerDragImpulse: (px) => studio.triggerDragImpulse?.(px),
-  toggleSound: () => soundBtn?.click(),
 };

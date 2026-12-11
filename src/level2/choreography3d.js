@@ -62,7 +62,7 @@ const LOT_PROFILES = {
   'Tahitian Vanilla Canelé': { origin: 'Copper Mold · 18/day', temp: '240°C', ratio: 'Espresso Leaf', duration: '52m', curve: ORIGIN_MOODS.colombia.curve, notes: 'Caramelized beeswax crust around silky warm custard center.' },
 };
 
-export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPreloader = false, loadWebGL, audio }) {
+export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPreloader = false, loadWebGL }) {
   const cleanups = [];
   const splitEls = [...rootEl.querySelectorAll('[data-split-3d]')];
   const storyCopyEl = rootEl.querySelector('[data-story-copy]');
@@ -179,7 +179,6 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
 
   const runLiquidTransition = (midCallback) => {
     webgl?.triggerShockwave?.();
-    audio?.playWhoosh?.();
     if (!liquidPath) {
       midCallback?.();
       return;
@@ -206,7 +205,7 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
       .set(liquidPath, { attr: { d: 'M0,100 Q50,100 100,100 L100,100 L0,100 Z' } });
   };
 
-  const setOriginMood = (id, { playSound = true } = {}) => {
+  const setOriginMood = (id) => {
     const cfg = ORIGIN_MOODS[id];
     if (!cfg) return;
     activeOrigin = id;
@@ -221,11 +220,10 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
     if (originAltEl) originAltEl.textContent = cfg.altitude;
     if (originProcEl) originProcEl.textContent = cfg.process;
     webgl?.setOriginMood?.(cfg);
-    if (playSound) audio?.playOriginChord?.(id);
   };
 
   originBtns.forEach((btn) => {
-    const onActivate = () => setOriginMood(btn.dataset.originId, { playSound: true });
+    const onActivate = () => setOriginMood(btn.dataset.originId);
     btn.addEventListener('click', onActivate);
     cleanups.push(() => btn.removeEventListener('click', onActivate));
   });
@@ -276,13 +274,6 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
     cleanups.push(() => lotClose?.removeEventListener('click', closeLot));
   }
 
-  // Hover Acoustic Micro-Feedback
-  rootEl.querySelectorAll('a, button, .ledger-card, .story-glass-card').forEach((el, idx) => {
-    const onHov = () => audio?.playHover?.(0.95 + (idx % 5) * 0.04);
-    el.addEventListener('mouseenter', onHov);
-    cleanups.push(() => el.removeEventListener('mouseenter', onHov));
-  });
-
   // Draggable Momentum Physics on Horizontal Showcase
   let isDragging = false;
   let dragStartX = 0;
@@ -329,7 +320,6 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
     const onStep = () => {
       const dir = Number(btn.dataset.chronicleStep || 0);
       dragVel -= dir * 24;
-      audio?.playHover?.(1.1);
     };
     btn.addEventListener('click', onStep);
     cleanups.push(() => btn.removeEventListener('click', onStep));
@@ -618,7 +608,6 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
       if (hudDigitRail) gsap.to(hudDigitRail, { yPercent: -(activeChapter - 1) * 20, duration: 0.45, ease: 'editorial', overwrite: 'auto' });
       hudNavLinks.forEach((lnk) => lnk.classList.toggle('is-active', Number(lnk.dataset.jumpChapter) === activeChapter));
       webgl?.setThemeColors?.(meta.hexA, meta.hexB, meta.hexRim);
-      audio?.playWhoosh?.();
     }
   };
 
@@ -644,7 +633,6 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
       storyFirstWordOpacity: storyWords[0] ? Number(storyWords[0].style.opacity || 0.14) : null,
       parallaxLeftY: Number((parallaxState.ys[0] || 0).toFixed(2)),
       parallaxRightY: Number((parallaxState.ys[1] || 0).toFixed(2)),
-      audio: audio?.getStats?.() || null,
       webgl: webgl ? webgl.getStats() : null,
     }),
     getJumpTarget: (chNum) => {
