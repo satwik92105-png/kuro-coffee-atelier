@@ -3,504 +3,368 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Kuro Roastery — Level 3 Spatial Studio &amp; Web Audio Edition</title>
+    <title>Kuro Sensory Universe — Level 3 $100k Spatial Exhibition</title>
     <meta
       name="description"
-      content="Kuro Roastery $100k spatial studio showcase — 4-pass WebGL fluid simulation, cinema post-processing, procedural Web Audio API sound design, draggable momentum physics, and live origin atmosphere morphing."
+      content="Kuro Sensory Universe — Interactive 3D liquid-brass WebGL sculpture, real-time curl fluid smoke, cinema post-processing bloom, procedural Web Audio synthesis, and orbital chamber flight."
     />
     <link
       rel="icon"
       type="image/svg+xml"
-      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0908'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23C8A87E' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='1.75' fill='%23F4EDE2'/%3E%3C/svg%3E"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23050507'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23E6C38A' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='1.75' fill='%23FFF8EE'/%3E%3C/svg%3E"
     />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&display=block"
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Instrument+Serif:ital@0;1&family=Syne:wght@500;600;700&display=block"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="../assets/level3-CK-JYfHh.js"></script>
+    <script type="module" crossorigin src="../assets/level3-XwQImBht.js"></script>
     <link rel="modulepreload" crossorigin href="../assets/motion-vendor-CsJyFloR.js">
     <link rel="modulepreload" crossorigin href="../assets/motion-core-CP8w3fAH.js">
-    <link rel="modulepreload" crossorigin href="../assets/preload-helper-D4T2mItH.js">
-    <link rel="stylesheet" crossorigin href="../assets/preload-helper-DUUbayqF.css">
-    <link rel="stylesheet" crossorigin href="../assets/level3-DWHM0h3D.css">
-    <link rel="stylesheet" crossorigin href="../assets/base-DwZKQBvG.css">
+    <link rel="modulepreload" crossorigin href="../assets/preload-helper-DUTjbZNf.js">
+    <link rel="stylesheet" crossorigin href="../assets/level3-BU-h8QR_.css">
   </head>
-  <body>
-    <a class="skip-link" href="#main-content">Skip to content</a>
+  <body class="l3-body">
+    <a class="sr-only" href="#main-content">Skip to content</a>
 
-    <canvas id="kuro-webgl-canvas" class="kuro-webgl-canvas" aria-hidden="true"></canvas>
-    <div class="l2-spotlight" aria-hidden="true"></div>
+    <canvas id="kuro-webgl-canvas" class="l3-canvas" aria-hidden="true"></canvas>
+    <div class="l3-spotlight" aria-hidden="true"></div>
 
-    <!-- Full-Screen Liquid SVG Bezier Curtain Transition Layer -->
-    <div class="l3-liquid-curtain" data-l3-liquid-curtain aria-hidden="true">
+    <!-- Fullscreen Liquid SVG Bezier Curtain -->
+    <div class="l3-liquid-curtain" aria-hidden="true">
       <svg class="l3-liquid-svg" viewBox="0 0 100 100" preserveAspectRatio="none">
         <path class="l3-liquid-path" d="M0,100 Q50,100 100,100 L100,100 L0,100 Z" />
       </svg>
     </div>
 
-    <div class="l2-cursor-portal" aria-hidden="true">
-      <img class="l2-portal-img" src="../images/ceramic-ritual.jpg" alt="" />
+    <!-- Dual Physics Cursor + Floating Specimen Preview -->
+    <div class="l3-cursor-portal" aria-hidden="true">
+      <img class="l3-portal-img" src="../images/ceramic-ritual.jpg" alt="" />
     </div>
-
-    <div class="l2-cursor-dot" aria-hidden="true"></div>
-    <div class="l2-cursor-ring-wrap" aria-hidden="true">
-      <svg class="l2-cursor-ring" viewBox="0 0 52 52">
-        <circle class="l2-ring-track" cx="26" cy="26" r="22" />
-        <circle class="l2-ring-progress" cx="26" cy="26" r="22" />
+    <div class="l3-cursor-dot" aria-hidden="true"></div>
+    <div class="l3-cursor-orb" aria-hidden="true">
+      <svg class="l3-orb-svg" viewBox="0 0 52 52">
+        <circle class="l3-orb-track" cx="26" cy="26" r="22" />
+        <circle class="l3-orb-progress" cx="26" cy="26" r="22" />
       </svg>
-      <span class="l2-cursor-chevron" aria-hidden="true"></span>
-      <span class="l2-cursor-pill-label"></span>
+      <span class="l3-cursor-label"></span>
     </div>
 
-    <div class="liquid-preloader" aria-hidden="true">
-      <div class="preloader-pill">
-        <div class="preloader-gold-fill"></div>
-        <div class="preloader-pill-inner">
-          <span class="preloader-kicker">KURO · LEVEL 3 SPATIAL</span>
-          <span class="preloader-counter">00</span>
-        </div>
+    <!-- Global Greeting Preloader -->
+    <div class="l3-preloader" aria-hidden="true">
+      <div class="l3-pre-center">
+        <span class="l3-pre-word">HELLO</span>
+        <span class="l3-pre-count">00 / 100</span>
       </div>
     </div>
 
-    <header class="hud-chrome" data-animate-hidden>
-      <div class="hud-top-bar">
-        <a class="hud-brand" href="#top" data-cursor="magnetic">
-          <span class="gold-dot" aria-hidden="true"></span>
-          <span>KURO ROASTERY</span>
-        </a>
+    <!-- Spatial Cockpit Top Bar -->
+    <header class="l3-hud-top" data-animate-hidden>
+      <a class="l3-brand" href="#top" data-cursor="magnetic">
+        <span class="l3-gold-pulse" aria-hidden="true"></span>
+        <span>KURO · UNIVERSE</span>
+      </a>
 
-        <nav class="hud-nav" aria-label="Chapters">
-          <a href="#top" data-cursor="magnetic" data-jump-chapter="1">01 Spatial</a>
-          <a href="#story" data-cursor="magnetic" data-jump-chapter="2">02 Story</a>
-          <a href="#chronicle" data-cursor="magnetic" data-jump-chapter="3">03 Physics</a>
-          <a href="#menu" data-cursor="magnetic" data-jump-chapter="4">04 Ledger</a>
-          <a href="#visit" data-cursor="magnetic" data-jump-chapter="5">05 Salon</a>
+      <div class="l3-hud-right">
+        <nav class="l3-tier-pill" aria-label="Animation Tier Switcher">
+          <a href="../level-1/">L1</a>
+          <a href="../level-2/">L2</a>
+          <a class="is-current" href="./">L3</a>
         </nav>
 
-        <div class="hud-actions">
-          <nav class="tier-switcher-pill" aria-label="Animation Tier Switcher">
-            <a href="../level-1/">L1</a>
-            <a href="../level-2/">L2</a>
-            <a class="is-current" href="./">L3</a>
-          </nav>
-          <button
-            type="button"
-            class="l3-sound-btn"
-            data-l3-sound-toggle
-            data-cursor="magnetic"
-            aria-pressed="false"
-            aria-label="Toggle Web Audio sound"
-          >
-            <span class="l3-wave" aria-hidden="true">
-              <span></span><span></span><span></span><span></span><span></span>
-            </span>
-            <span class="l3-sound-label">Sound: OFF</span>
-          </button>
-          <button type="button" class="hud-motion-btn" data-motion-toggle data-cursor="magnetic" aria-pressed="true">
-            Motion: ON
-          </button>
-          <button
-            type="button"
-            class="hud-cta-btn magnetic-btn"
-            data-magnetic
-            data-cursor="magnetic"
-            data-open-booking
-            aria-haspopup="dialog"
-            aria-controls="booking-dialog"
-          >
-            <span class="magnetic-label">Reserve</span>
-          </button>
-        </div>
-      </div>
+        <button type="button" class="l3-pill-btn" data-l3-sound-toggle data-cursor="magnetic" aria-pressed="false">
+          <span class="l3-wave" aria-hidden="true">
+            <span></span><span></span><span></span><span></span>
+          </span>
+          <span class="l3-sound-label">Sound: OFF</span>
+        </button>
 
-      <div class="hud-bottom-bar">
-        <div class="hud-chapter-readout">
-          <div class="hud-digit-window" aria-hidden="true">
-            <div class="hud-digit-rail" id="hud-digit-rail">
-              <span>01</span>
-              <span>02</span>
-              <span>03</span>
-              <span>04</span>
-              <span>05</span>
-            </div>
-          </div>
-          <span>/ 05</span>
-          <span>—</span>
-          <span id="hud-chapter-name">EXTRACTION</span>
-        </div>
+        <button type="button" class="l3-pill-btn" data-motion-toggle data-cursor="magnetic" aria-pressed="true">
+          Motion: ON
+        </button>
 
-        <div class="hud-telemetry">
-          <span>LEVEL 3 · FLUID + BLOOM + WEB AUDIO</span>
-          <div class="hud-progress-track" aria-hidden="true">
-            <div class="hud-progress-fill" id="hud-progress-fill"></div>
-          </div>
-          <span class="hud-percent" id="hud-percent">00%</span>
-        </div>
+        <button
+          type="button"
+          class="l3-pill-btn l3-pill-btn--gold"
+          data-cursor="magnetic"
+          data-open-booking
+          aria-haspopup="dialog"
+          aria-controls="booking-dialog"
+        >
+          Allocate Seat
+        </button>
       </div>
     </header>
 
+    <!-- Bottom Floating Orbital Chamber Flight Dock -->
+    <nav class="l3-orbital-dock" aria-label="Spatial Chamber Warp Navigation" data-animate-hidden>
+      <button type="button" class="l3-dock-btn is-active" data-chamber-jump="1" data-cursor="view">01 Zenith</button>
+      <button type="button" class="l3-dock-btn" data-chamber-jump="2" data-cursor="view">02 Lab</button>
+      <button type="button" class="l3-dock-btn" data-chamber-jump="3" data-cursor="view">03 Orbit</button>
+      <button type="button" class="l3-dock-btn" data-chamber-jump="4" data-cursor="view">04 Matrix</button>
+      <button type="button" class="l3-dock-btn" data-chamber-jump="5" data-cursor="view">05 Salon</button>
+      <span class="l3-dock-pct" id="l3-dock-pct">00%</span>
+    </nav>
+
     <main id="main-content">
-      <!-- CH 01: Monumental Spatial Stage + Live Origin Atmosphere Switcher -->
-      <section class="chapter-runway chapter-runway--hero" id="top" data-chapter="1">
-        <div class="sticky-stage hero-stage" data-chapter-stage="1" data-webgl-hover>
-          <div class="l3-hero-ghost-word" aria-hidden="true">KURO</div>
-
-          <div class="hero-curtain-shell" data-hero-curtain>
-            <img
-              class="hero-media"
-              data-webgl-img="hero"
-              src="../images/hero-extraction.jpg"
-              alt="Bottomless brass portafilter extracting golden espresso crema into charcoal stoneware"
-              width="1280"
-              height="720"
-              fetchpriority="high"
-            />
-            <div class="hero-vignette" aria-hidden="true"></div>
-          </div>
-
-          <div class="hero-editorial-grid container">
-            <div class="hero-top-telemetry" data-animate-hidden>
-              <span class="mono-tag">LEVEL 03 · REAL-TIME FLUID &amp; POST-PROCESSING</span>
-              <span class="hairline-sep" aria-hidden="true"></span>
-              <span class="mono-tag">DPR ≤ 1.5 · 60FPS CINEMA COMPOSITE</span>
+      <!-- CHAMBER 01: 100% Real-Time Sculptural 3D Universe Hero -->
+      <section class="l3-chamber-runway l3-chamber-runway--zenith" id="top" data-chamber="1">
+        <div class="l3-chamber-stage">
+          <div class="l3-container l3-zenith-grid">
+            <div class="l3-zenith-top" data-animate-hidden>
+              <span class="l3-tag">CHAMBER 01 · SCULPTURAL CREMA VORTEX &amp; CURL FLUID</span>
+              <span class="l3-tag">4-PASS WEBGL + BLOOM POST-PROCESSING</span>
             </div>
 
-            <div class="hero-headline-block" data-animate-hidden>
-              <p class="hero-chapter-float mono-tag">01 / 05 — SPATIAL EXTRACTION</p>
-              <h1 class="hero-title">
-                <span class="line-mask"><span class="line-inner" data-split-3d>Precision roast,</span></span>
-                <span class="line-mask"><span class="line-inner hero-italic" data-split-3d>poured in silence.</span></span>
-              </h1>
+            <div class="l3-zenith-center" data-animate-hidden>
+              <h1 class="l3-zenith-display">KURO</h1>
+              <p class="l3-zenith-sub">Sensory Universe</p>
             </div>
 
-            <div class="hero-bottom-grid" data-animate-hidden>
-              <p class="hero-statement">
-                Move your cursor across the glass to sculpt real-time fluid smoke, switch harvest origins to transform 3D shader lighting and sound pitch, or drag the spatial reel below.
+            <div class="l3-zenith-foot" data-animate-hidden>
+              <p class="l3-zenith-note">
+                No static hero photograph. Sweep your cursor across the void to advect luminous thermal smoke and tilt the live molten-brass harmonic sculpture.
               </p>
-
-              <!-- Interactive Live Origin / Roast Atmosphere Switcher -->
-              <div class="l3-origin-console" data-cursor="explore" aria-label="Live Origin Atmosphere Switcher">
-                <div class="card-head-row">
-                  <span class="mono-tag">LIVE ORIGIN ATMOSPHERE</span>
-                  <span class="gold-dot" aria-hidden="true"></span>
-                </div>
-                <div class="l3-origin-tabs" role="group" aria-label="Select coffee origin mood">
-                  <button type="button" class="l3-origin-btn is-active" data-origin-id="ethiopia" aria-pressed="true" data-cursor="magnetic">
-                    Ethiopia
-                  </button>
-                  <button type="button" class="l3-origin-btn" data-origin-id="colombia" aria-pressed="false" data-cursor="magnetic">
-                    Colombia
-                  </button>
-                  <button type="button" class="l3-origin-btn" data-origin-id="geisha" aria-pressed="false" data-cursor="magnetic">
-                    Geisha
-                  </button>
-                </div>
-                <dl class="l3-origin-telemetry">
-                  <div><dt>Thermal</dt><dd id="l3-origin-temp">93.0°C</dd></div>
-                  <div><dt>Elevation</dt><dd id="l3-origin-alt">2,150m</dd></div>
-                  <div><dt>Process</dt><dd id="l3-origin-process">Washed Heirloom</dd></div>
-                </dl>
-              </div>
+              <span class="l3-tag">SCROLL OR WARP VIA ORBITAL DOCK ↓</span>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- CH 02: 3D Depth Sticky Story -->
-      <section class="chapter-runway chapter-runway--story" id="story" data-chapter="2">
-        <div class="sticky-stage story-stage" data-chapter-stage="2">
-          <div class="story-bg-frame" data-webgl-hover>
-            <img
-              class="story-bg-img"
-              data-webgl-img="story"
-              src="../images/slow-pourover.jpg"
-              alt="Matte black gooseneck kettle pouring water ribbon into smoked glass V60"
-              width="960"
-              height="1280"
-              decoding="async"
-            />
-            <div class="story-scrim" aria-hidden="true"></div>
-          </div>
-
-          <div class="story-layout container">
+      <!-- CHAMBER 02: Interactive Origin & Sculpture Harmonics Lab -->
+      <section class="l3-chamber-runway" id="lab" data-chamber="2">
+        <div class="l3-chamber-stage">
+          <div class="l3-container l3-lab-grid">
             <div>
-              <div class="chapter-header-float">
-                <span class="mono-tag">02 / 05 — SENSORY ARCHITECTURE</span>
-                <span class="hairline-rule"></span>
-              </div>
-              <h2 class="sr-only">Our extraction philosophy</h2>
-              <p class="story-variable-copy" data-story-copy>
-                Every harvest at Kuro begins with remineralized water calibrated to forty-five ppm carbonate hardness and a quiet forty-five-second bloom so jasmine, bergamot, and stone-fruit sweetness peak.
+              <span class="l3-tag">CHAMBER 02 · LIVE ORIGIN HARMONICS</span>
+              <h2 class="l3-h2">Switch roast origins to reshape 3D space &amp; sound pitch.</h2>
+              <p class="l3-zenith-note">
+                Selecting Yirgacheffe, Huila Pink Bourbon, or Boquete Geisha physically alters the 3D sculpture twist, fluid smoke glow, volumetric light rays, and Web Audio harmonic synth.
               </p>
             </div>
 
-            <div class="story-cards-stack">
-              <article class="story-glass-card frosted-panel" data-story-card="0" data-cursor="view">
-                <span class="mono-tag">STAGE I · SATURATION</span>
-                <h3>45s Thermal Bloom</h3>
-                <p>36g gentle circular pour releases trapped CO₂ without agitating the fine bed.</p>
-              </article>
-              <article class="story-glass-card frosted-panel" data-story-card="1" data-cursor="view">
-                <span class="mono-tag">STAGE II · EXTRACTION</span>
-                <h3>1:16 Laminar Stream</h3>
-                <p>Two calibrated pulses hold slurry temperature stable to 2 minutes 55 seconds.</p>
-              </article>
-              <article class="story-glass-card frosted-panel" data-story-card="2" data-cursor="view">
-                <span class="mono-tag">STAGE III · SERVICE</span>
-                <h3>62°C Glass Vessel</h3>
-                <p>Served in smoked hand-blown glass so floral aromatics expand as the cup cools.</p>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CH 03: Interactive Drag-Momentum + Scroll Chronicle -->
-      <section class="chapter-runway chapter-runway--chronicle" id="chronicle" data-chapter="3">
-        <div class="sticky-stage chronicle-stage" data-chapter-stage="3">
-          <div class="chronicle-top container">
-            <div>
-              <span class="mono-tag">03 / 05 — CLICK-AND-DRAG MOMENTUM REEL</span>
-              <h2 class="editorial-h2" data-split-3d>From high-altitude harvest to warm stoneware.</h2>
-            </div>
-            <div class="chronicle-sub-hud">
-              <div class="l3-drag-controls">
-                <button type="button" class="l3-drag-btn" data-chronicle-step="-1" data-cursor="magnetic" aria-label="Previous movement">←</button>
-                <span class="mono-tag" id="chronicle-step-count">01 — 04</span>
-                <button type="button" class="l3-drag-btn" data-chronicle-step="1" data-cursor="magnetic" aria-label="Next movement">→</button>
-              </div>
-              <div class="chronicle-bar-track" aria-hidden="true">
-                <div class="chronicle-bar-fill" id="chronicle-bar-fill"></div>
-              </div>
-            </div>
-          </div>
-
-          <div class="h-gallery-viewport" data-cursor="drag">
-            <div class="h-gallery-track" id="h-gallery-track">
-              <article class="h-card" data-webgl-hover data-cursor="drag">
-                <div class="h-card-media-box">
-                  <img class="h-card-img" data-webgl-img="gallery" src="../images/roast-smoke.jpg" alt="Roasted beans with curling smoke" width="960" height="1280" decoding="async" />
-                </div>
-                <div class="h-card-meta">
-                  <span class="mono-tag">01 — THE HARVEST</span>
-                  <h3>Guji Uraga, 2,150m</h3>
-                  <p>Washed Ethiopian heirloom cherries dried 14 days on shaded raised beds.</p>
-                </div>
-              </article>
-              <article class="h-card" data-webgl-hover data-cursor="drag">
-                <div class="h-card-media-box">
-                  <img class="h-card-img" data-webgl-img="gallery" src="../images/hero-extraction.jpg" alt="Golden espresso extraction" width="1280" height="720" decoding="async" />
-                </div>
-                <div class="h-card-meta">
-                  <span class="mono-tag">02 — THE ROAST</span>
-                  <h3>Twelve-Kilo Drum Precision</h3>
-                  <p>Low conductive heat drops right past first crack to hold floral oils.</p>
-                </div>
-              </article>
-              <article class="h-card" data-webgl-hover data-cursor="drag">
-                <div class="h-card-media-box">
-                  <img class="h-card-img" data-webgl-img="gallery" src="../images/slow-pourover.jpg" alt="Pour over extraction" width="960" height="1280" decoding="async" />
-                </div>
-                <div class="h-card-meta">
-                  <span class="mono-tag">03 — THE POUR</span>
-                  <h3>Mineral Water at 93.0°C</h3>
-                  <p>Custom remineralized water curve tuned to 45ppm KH for clarity.</p>
-                </div>
-              </article>
-              <article class="h-card" data-webgl-hover data-cursor="drag">
-                <div class="h-card-media-box">
-                  <img class="h-card-img" data-webgl-img="gallery" src="../images/ceramic-ritual.jpg" alt="Obsidian ceramic cup" width="960" height="1280" decoding="async" />
-                </div>
-                <div class="h-card-meta">
-                  <span class="mono-tag">04 — THE CUP</span>
-                  <h3>Wheel-Thrown Dark Clay</h3>
-                  <p>Unglazed iron-rich stoneware holds surface aroma and balances heat.</p>
-                </div>
-              </article>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- CH 04: Interactive Extraction Ledger (Click Any Card -> Liquid Curtain Curve Inspector) -->
-      <section class="menu-atelier-section" id="menu" data-chapter="4">
-        <div class="container">
-          <div class="atelier-header-grid">
-            <div>
-              <span class="mono-tag">04 / 05 — INTERACTIVE BAR LEDGER (CLICK TO INSPECT CURVE)</span>
-              <h2 class="editorial-h2" data-split-3d>Calibrated by lot and harvest elevation.</h2>
-            </div>
-            <div class="menu-filters" role="tablist" aria-label="Filter menu">
-              <button type="button" class="filter-chip is-active" role="tab" aria-selected="true" data-filter="all" data-cursor="magnetic">All Lots</button>
-              <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="filter" data-cursor="magnetic">Hand Pour</button>
-              <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="espresso" data-cursor="magnetic">Espresso</button>
-              <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="bakery" data-cursor="magnetic">Confections</button>
-            </div>
-          </div>
-
-          <div class="atelier-parallax-pair">
-            <figure class="parallax-col parallax-col--left" data-parallax-col="-65">
-              <div class="parallax-media-wrap" data-webgl-hover data-cursor="view">
-                <img class="parallax-img" data-webgl-img="parallax" data-parallax-idx="0" src="../images/roast-smoke.jpg" alt="Roasted beans with aromatic smoke" width="960" height="1280" decoding="async" />
-              </div>
-              <figcaption class="atelier-caption">
-                <span class="mono-tag">PLATE A · THE ROAST</span>
-                Rested five days under inert gas after Tuesday and Thursday morning drops.
-              </figcaption>
-            </figure>
-            <figure class="parallax-col parallax-col--right" data-parallax-col="65">
-              <div class="parallax-media-wrap" data-webgl-hover data-cursor="view">
-                <img class="parallax-img" data-webgl-img="parallax" data-parallax-idx="1" src="../images/ceramic-ritual.jpg" alt="Obsidian stoneware espresso cup" width="960" height="1280" decoding="async" />
-              </div>
-              <figcaption class="atelier-caption">
-                <span class="mono-tag">PLATE B · THE VESSEL</span>
-                Nine-bar double ristretto pulled directly into pre-heated basalt stoneware.
-              </figcaption>
-            </figure>
-          </div>
-
-          <div class="ledger-grid" id="menu-cards-grid">
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="filter" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/slow-pourover.jpg">
-              <div class="ledger-top"><span class="mono-tag">LOT 04 · HAND POUR</span><span class="ledger-price">$8.50</span></div>
-              <h3>Guji Uraga Washed</h3>
-              <p>Bergamot peel, white peach, crystalline jasmine finish. Ethiopia, 2,150m.</p>
-              <div class="ledger-foot"><span>Smoked V60 · 288ml</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="filter" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/roast-smoke.jpg">
-              <div class="ledger-top"><span class="mono-tag">LOT 07 · HAND POUR</span><span class="ledger-price">$9.50</span></div>
-              <h3>Chiriquí Geisha Natural</h3>
-              <p>Honeysuckle nectar, blood orange oil, long silky cacao nib persistence.</p>
-              <div class="ledger-foot"><span>Origami · 250ml</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="espresso" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/hero-extraction.jpg">
-              <div class="ledger-top"><span class="mono-tag">9 BAR · ESPRESSO</span><span class="ledger-price">$6.50</span></div>
-              <h3>Golden Crema Ristretto</h3>
-              <p>Syrupy single-estate Colombian extraction with burnt caramel &amp; black fig.</p>
-              <div class="ledger-foot"><span>Basalt Cup · 38g</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="espresso" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/ceramic-ritual.jpg">
-              <div class="ledger-top"><span class="mono-tag">NOCTURNAL · TONIC</span><span class="ledger-price">$7.50</span></div>
-              <h3>Botanical Quinine Tonic</h3>
-              <p>Chilled washed Kenyan double over clear hand-chiseled ice and cinchona bark.</p>
-              <div class="ledger-foot"><span>Fluted Glass · 220ml</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="bakery" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/ceramic-ritual.jpg">
-              <div class="ledger-top"><span class="mono-tag">DECK OVEN · VIENNOISERIE</span><span class="ledger-price">$6.50</span></div>
-              <h3>Smoked Cardamom Brioche</h3>
-              <p>48-hour cultured butter lamination brushed with toasted brown-butter glaze.</p>
-              <div class="ledger-foot"><span>Morning Service</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-            <article class="ledger-card frosted-panel" tabindex="0" data-category="bakery" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/roast-smoke.jpg">
-              <div class="ledger-top"><span class="mono-tag">COPPER MOLD · PATISSERIE</span><span class="ledger-price">$7.00</span></div>
-              <h3>Tahitian Vanilla Canelé</h3>
-              <p>Beeswax-seared caramelized shell with custard steeped in espresso leaf.</p>
-              <div class="ledger-foot"><span>18 Pieces Daily</span><span class="l3-lot-inspect-hint">Inspect Curve ↗</span></div>
-            </article>
-          </div>
-        </div>
-      </section>
-
-      <!-- CH 05: Spatial Tasting Salon -->
-      <section class="chapter-runway chapter-runway--visit" id="visit" data-chapter="5">
-        <div class="sticky-stage visit-stage" data-chapter-stage="5">
-          <div class="container visit-layout">
-            <div>
-              <span class="mono-tag">05 / 05 — THE BASALT SALON</span>
-              <h2 class="editorial-h2" data-split-3d>Six seats at the tasting counter.</h2>
-              <p class="visit-copy">
-                Friday through Sunday at 10:00 and 15:00, join our head roaster for a guided three-course extraction contrasting washed, honey, and anaerobic harvests.
-              </p>
-              <div class="visit-cta-row">
-                <button type="button" class="cta-gold-pill magnetic-btn" data-magnetic data-cursor="explore" data-open-booking aria-haspopup="dialog" aria-controls="booking-dialog">
-                  <span class="magnetic-label">Reserve the Tasting Counter</span>
+            <div class="l3-dial-card" data-cursor="explore">
+              <span class="l3-tag">ORIGIN ATMOSPHERE DIAL</span>
+              <div class="l3-origin-tabs" role="group" aria-label="Select coffee origin mood">
+                <button type="button" class="l3-origin-btn is-active" data-origin-id="ethiopia" aria-pressed="true" data-cursor="magnetic">
+                  Ethiopia
                 </button>
-                <span class="mono-tag">TWO GUESTS MAX PER RESERVATION</span>
+                <button type="button" class="l3-origin-btn" data-origin-id="colombia" aria-pressed="false" data-cursor="magnetic">
+                  Colombia
+                </button>
+                <button type="button" class="l3-origin-btn" data-origin-id="geisha" aria-pressed="false" data-cursor="magnetic">
+                  Geisha
+                </button>
               </div>
-            </div>
-            <div class="visit-specs-panel frosted-panel">
-              <div class="spec-row"><span class="mono-tag">ADDRESS</span><p>418 Alder Street, Suite B · Portland, OR</p></div>
-              <div class="spec-row"><span class="mono-tag">HOURS</span><p>Wed–Fri 07:30–17:00 · Sat–Sun 08:30–18:00</p></div>
-              <div class="spec-row"><span class="mono-tag">ROAST CADENCE</span><p>Tuesdays &amp; Thursdays · Small-drum light lots</p></div>
+              <svg class="l3-dial-svg" viewBox="0 0 320 90" preserveAspectRatio="none">
+                <path class="l3-dial-curve" id="l3-dial-curve-path" d="M0,74 C55,70 95,24 150,18 C210,12 260,44 320,26" />
+              </svg>
+              <dl class="l3-dial-stats">
+                <div><dt>Thermal</dt><dd id="l3-dial-temp">93.0°C</dd></div>
+                <div><dt>Altitude</dt><dd id="l3-dial-alt">2,150m</dd></div>
+                <div><dt>Profile</dt><dd id="l3-dial-proc">Washed Heirloom</dd></div>
+              </dl>
             </div>
           </div>
-          <footer class="atelier-footer container">
-            <span>KURO ROASTERY · COFFEE ATELIER</span>
-            <span>LEVEL 3 · FLUID + BLOOM + AUDIO + MOMENTUM SUITE</span>
-          </footer>
+        </div>
+      </section>
+
+      <!-- CHAMBER 03: Click-and-Drag Momentum Orbital Specimen Carousel -->
+      <section class="l3-chamber-runway l3-chamber-runway--chronicle" id="orbit" data-chamber="3">
+        <div class="l3-chamber-stage">
+          <div class="l3-container l3-orb-head">
+            <div>
+              <span class="l3-tag">CHAMBER 03 · DRAG-MOMENTUM SPECIMEN ORBIT</span>
+              <h2 class="l3-h2" style="margin-bottom: 0">Throw-inertia spatial plates.</h2>
+            </div>
+            <div class="l3-drag-controls">
+              <button type="button" class="l3-step-btn" data-chronicle-step="-1" data-cursor="magnetic" aria-label="Previous plate">←</button>
+              <span class="l3-tag" id="l3-step-readout">01 — 04</span>
+              <button type="button" class="l3-step-btn" data-chronicle-step="1" data-cursor="magnetic" aria-label="Next plate">→</button>
+            </div>
+          </div>
+
+          <div class="l3-orb-viewport" data-cursor="drag">
+            <div class="l3-orb-track">
+              <article class="l3-orb-card" data-cursor="drag">
+                <div class="l3-orb-media">
+                  <img class="l3-orb-img" data-l3-webgl-img src="../images/roast-smoke.jpg" alt="Roasted single-origin beans" width="960" height="1280" decoding="async" />
+                </div>
+                <div class="l3-orb-meta">
+                  <h3>01 · Drum Convective Curve</h3>
+                  <p>Dropped cleanly just past first crack in 12kg cast iron.</p>
+                </div>
+              </article>
+              <article class="l3-orb-card" data-cursor="drag">
+                <div class="l3-orb-media">
+                  <img class="l3-orb-img" data-l3-webgl-img src="../images/hero-extraction.jpg" alt="Syrupy golden espresso pull" width="1280" height="720" decoding="async" />
+                </div>
+                <div class="l3-orb-meta">
+                  <h3>02 · Nine-Bar Brass Pull</h3>
+                  <p>19.5g botanical espresso yield balanced for sweetness.</p>
+                </div>
+              </article>
+              <article class="l3-orb-card" data-cursor="drag">
+                <div class="l3-orb-media">
+                  <img class="l3-orb-img" data-l3-webgl-img src="../images/slow-pourover.jpg" alt="Hand pour kettle ribbon" width="960" height="1280" decoding="async" />
+                </div>
+                <div class="l3-orb-meta">
+                  <h3>03 · 45ppm Mineral Bloom</h3>
+                  <p>Soft bicarbonate buffer reveals jasmine &amp; stone fruit.</p>
+                </div>
+              </article>
+              <article class="l3-orb-card" data-cursor="drag">
+                <div class="l3-orb-media">
+                  <img class="l3-orb-img" data-l3-webgl-img src="../images/ceramic-ritual.jpg" alt="Wheel-thrown stoneware vessel" width="960" height="1280" decoding="async" />
+                </div>
+                <div class="l3-orb-meta">
+                  <h3>04 · Basalt Clay Acoustic</h3>
+                  <p>Unglazed iron stoneware preheated to 54°C.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAMBER 04: Interactive Smoked-Glass Specimen Matrix -->
+      <section class="l3-ledger-section" id="menu" data-chamber="4">
+        <div class="l3-container">
+          <div class="l3-orb-head">
+            <div>
+              <span class="l3-tag">CHAMBER 04 · INTERACTIVE SPECIMEN MATRIX</span>
+              <h2 class="l3-h2" style="margin-bottom: 0">Click any lot for liquid curtain telemetry.</h2>
+            </div>
+            <div class="l3-filters" role="tablist" aria-label="Filter menu">
+              <button type="button" class="l3-chip is-active" role="tab" aria-selected="true" data-filter="all" data-cursor="magnetic">All Lots</button>
+              <button type="button" class="l3-chip" role="tab" aria-selected="false" data-filter="filter" data-cursor="magnetic">Hand Pour</button>
+              <button type="button" class="l3-chip" role="tab" aria-selected="false" data-filter="espresso" data-cursor="magnetic">Espresso</button>
+              <button type="button" class="l3-chip" role="tab" aria-selected="false" data-filter="bakery" data-cursor="magnetic">Confections</button>
+            </div>
+          </div>
+
+          <div class="l3-ledger-grid" id="menu-cards-grid">
+            <article class="l3-specimen-card" tabindex="0" data-category="filter" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/slow-pourover.jpg">
+              <div><span class="l3-tag">LOT 04 · $8.50</span><h3>Guji Uraga Washed</h3><p>Bergamot peel, white peach, crystalline jasmine.</p></div>
+              <div class="l3-spec-foot"><span>V60 · 93.0°C</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+            <article class="l3-specimen-card" tabindex="0" data-category="filter" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/roast-smoke.jpg">
+              <div><span class="l3-tag">LOT 07 · $9.50</span><h3>Chiriquí Geisha Natural</h3><p>Honeysuckle nectar, blood orange oil, cacao nib.</p></div>
+              <div class="l3-spec-foot"><span>ORIGAMI · 91.5°C</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+            <article class="l3-specimen-card" tabindex="0" data-category="espresso" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/hero-extraction.jpg">
+              <div><span class="l3-tag">9 BAR · $6.50</span><h3>Golden Crema Ristretto</h3><p>Colombian extraction with caramel &amp; black fig.</p></div>
+              <div class="l3-spec-foot"><span>BASALT CUP · 38G</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+            <article class="l3-specimen-card" tabindex="0" data-category="espresso" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/ceramic-ritual.jpg">
+              <div><span class="l3-tag">TONIC · $7.50</span><h3>Botanical Quinine Tonic</h3><p>Kenyan double over hand-chiseled ice &amp; bark.</p></div>
+              <div class="l3-spec-foot"><span>FLUTED GLASS · 4°C</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+            <article class="l3-specimen-card" tabindex="0" data-category="bakery" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/ceramic-ritual.jpg">
+              <div><span class="l3-tag">OVEN · $6.50</span><h3>Smoked Cardamom Brioche</h3><p>48-hour cultured butter brushed in brown butter.</p></div>
+              <div class="l3-spec-foot"><span>MORNING SERVICE</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+            <article class="l3-specimen-card" tabindex="0" data-category="bakery" data-tilt-card data-lot-inspect data-cursor="taste" data-cursor-img="../images/roast-smoke.jpg">
+              <div><span class="l3-tag">MOLD · $7.00</span><h3>Tahitian Vanilla Canelé</h3><p>Beeswax crust around espresso-steeped custard.</p></div>
+              <div class="l3-spec-foot"><span>18 PIECES DAILY</span><span>INSPECT CURVE ↗</span></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <!-- CHAMBER 05: Midnight Spatial Salon -->
+      <section class="l3-chamber-runway l3-chamber-runway--salon" id="visit" data-chamber="5">
+        <div class="l3-chamber-stage">
+          <div class="l3-container l3-lab-grid">
+            <div>
+              <span class="l3-tag">CHAMBER 05 · SIX-SEAT TASTING COUNTER</span>
+              <h2 class="l3-h2">Private evening flights at 418 Alder.</h2>
+              <p class="l3-zenith-note" style="margin-bottom: 1.5rem">
+                Friday through Sunday three-course aromatic progressions paired with small-drum single harvests.
+              </p>
+              <button
+                type="button"
+                class="l3-pill-btn l3-pill-btn--gold"
+                data-cursor="explore"
+                data-open-booking
+                aria-haspopup="dialog"
+                aria-controls="booking-dialog"
+              >
+                Open Liquid Concierge
+              </button>
+            </div>
+            <div class="l3-salon-card">
+              <div><span class="l3-tag">COORDINATES</span><p style="margin: 0.3rem 0 0">418 Alder Street, Suite B · Portland, OR</p></div>
+              <div><span class="l3-tag">HOURS</span><p style="margin: 0.3rem 0 0">Wed–Fri 07:30–17:00 · Sat–Sun 08:30–18:00</p></div>
+              <div><span class="l3-tag">AUDIO &amp; SHADER</span><p style="margin: 0.3rem 0 0">Procedural Web Audio + 4-Pass Fluid Sculpture</p></div>
+            </div>
+          </div>
         </div>
       </section>
     </main>
 
-    <!-- Liquid-Opened Salon Concierge Dialog -->
-    <div class="booking-backdrop" id="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title" hidden>
-      <div class="booking-panel frosted-panel">
-        <div class="booking-header">
+    <!-- Liquid-Opened Concierge Dialog -->
+    <div class="l3-dialog-backdrop" id="booking-dialog" role="dialog" aria-modal="true" aria-labelledby="booking-title" hidden>
+      <div class="l3-dialog-panel">
+        <div class="l3-dialog-head">
           <div>
-            <span class="mono-tag">SALON ALLOCATION</span>
-            <h2 id="booking-title" class="booking-title">Reserve a Tasting Seat</h2>
+            <span class="l3-tag">SALON ALLOCATION</span>
+            <h2 id="booking-title" style="margin: 0.35rem 0 0; font-family: var(--l3-serif); font-size: 2rem">Reserve Spatial Tasting</h2>
           </div>
-          <button type="button" class="close-btn" data-close-booking data-cursor="magnetic" aria-label="Close dialog">Close</button>
+          <button type="button" class="l3-pill-btn" data-close-booking data-cursor="magnetic">Close</button>
         </div>
-        <form id="booking-form" class="booking-form">
-          <div class="field-group">
+        <form id="booking-form" class="l3-form">
+          <div class="l3-field">
             <label for="flight-select">Curated Flight</label>
             <select id="flight-select" name="flight">
               <option value="Three-Course Filter Flight ($28)">Three-Course Filter Flight ($28)</option>
               <option value="Espresso & Thermal Study ($24)">Espresso &amp; Thermal Study ($24)</option>
-              <option value="Roaster's Private Table ($36)">Roaster's Private Table ($36)</option>
             </select>
           </div>
-          <div class="field-row">
-            <div class="field-group">
-              <label for="seat-count">Seats</label>
-              <select id="seat-count" name="guests">
-                <option value="1 seat">1 seat</option>
-                <option value="2 seats" selected>2 seats</option>
-              </select>
-            </div>
-            <div class="field-group">
-              <label for="time-slot">Session</label>
-              <select id="time-slot" name="slot">
-                <option value="Friday · 10:00">Friday · 10:00</option>
-                <option value="Saturday · 10:00">Saturday · 10:00</option>
-                <option value="Sunday · 15:00">Sunday · 15:00</option>
-              </select>
-            </div>
+          <div class="l3-field">
+            <label for="seat-count">Seats</label>
+            <select id="seat-count" name="guests">
+              <option value="1 seat">1 seat</option>
+              <option value="2 seats" selected>2 seats</option>
+            </select>
           </div>
-          <div class="field-group">
+          <div class="l3-field">
+            <label for="time-slot">Session</label>
+            <select id="time-slot" name="slot">
+              <option value="Friday · 10:00">Friday · 10:00</option>
+              <option value="Saturday · 10:00">Saturday · 10:00</option>
+            </select>
+          </div>
+          <div class="l3-field">
             <label for="guest-name">Guest Name</label>
             <input id="guest-name" name="name" type="text" placeholder="Kenji Sato" required />
           </div>
-          <button type="submit" class="cta-gold-pill booking-submit" data-cursor="magnetic">Confirm Reservation</button>
+          <button type="submit" class="l3-pill-btn l3-pill-btn--gold" data-cursor="magnetic">Confirm Seat</button>
         </form>
-        <div id="booking-confirmation" class="booking-confirmation" hidden>
-          <p class="confirmation-heading">Allocation held at the counter.</p>
-          <p id="confirmation-summary" class="confirmation-text"></p>
-          <button type="button" class="cta-gold-pill" data-reset-booking data-cursor="magnetic">Modify</button>
+        <div id="booking-confirmation" hidden>
+          <p style="font-family: var(--l3-serif); font-size: 1.5rem">Allocation held at the counter.</p>
+          <p id="confirmation-summary"></p>
+          <button type="button" class="l3-pill-btn" data-reset-booking>Modify</button>
         </div>
       </div>
     </div>
 
-    <!-- Liquid-Opened Lot Extraction Curve Inspector -->
-    <div class="l3-lot-dialog-backdrop" id="l3-lot-dialog" role="dialog" aria-modal="true" aria-labelledby="l3-lot-title" hidden>
-      <div class="l3-lot-panel frosted-panel">
-        <div class="booking-header">
+    <!-- Liquid-Opened Specimen Inspector -->
+    <div class="l3-dialog-backdrop" id="l3-lot-dialog" role="dialog" aria-modal="true" aria-labelledby="l3-lot-title" hidden>
+      <div class="l3-dialog-panel">
+        <div class="l3-dialog-head">
           <div>
-            <span class="mono-tag" id="l3-lot-meta">Ethiopia · 2,150m</span>
-            <h2 id="l3-lot-title" class="booking-title">Guji Uraga Washed</h2>
+            <span class="l3-tag" id="l3-lot-meta">Ethiopia · 2,150m</span>
+            <h2 id="l3-lot-title" style="margin: 0.35rem 0 0; font-family: var(--l3-serif); font-size: 2rem">Guji Uraga Washed</h2>
           </div>
-          <button type="button" class="close-btn" data-l3-lot-close data-cursor="magnetic" aria-label="Close inspector">Close</button>
+          <button type="button" class="l3-pill-btn" data-l3-lot-close data-cursor="magnetic">Close</button>
         </div>
-        <p id="l3-lot-notes" class="confirmation-text"></p>
-        <div class="l3-curve-box">
-          <span class="mono-tag">ROAST &amp; EXTRACTION CURVE</span>
-          <svg class="l3-curve-svg" viewBox="0 0 320 90" preserveAspectRatio="none">
-            <path class="l3-curve-stroke" id="l3-lot-curve-path" d="M0,76 C55,74 88,28 145,22 C205,16 250,48 320,30" />
-          </svg>
-        </div>
-        <dl class="l3-lot-metrics">
+        <p id="l3-lot-notes" style="color: var(--l3-muted); font-size: 0.85rem"></p>
+        <svg class="l3-dial-svg" viewBox="0 0 320 90" preserveAspectRatio="none">
+          <path class="l3-dial-curve" id="l3-lot-curve-path" d="M0,74 C55,70 95,24 150,18 C210,12 260,44 320,26" />
+        </svg>
+        <dl class="l3-dial-stats">
           <div><dt>Water Temp</dt><dd id="l3-lot-temp">93.0°C</dd></div>
           <div><dt>Brew Ratio</dt><dd id="l3-lot-ratio">1 : 16</dd></div>
           <div><dt>Drawdown</dt><dd id="l3-lot-dur">2m 55s</dd></div>
