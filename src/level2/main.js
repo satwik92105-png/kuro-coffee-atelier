@@ -1,67 +1,75 @@
 import { initMotionCore, wireCommonUI } from '../shared/motion-core.js';
-import { mountLevel2Flagship } from './choreography.js';
+import { createAudioEngine } from './audio-engine.js';
+import { mountLevel3Studio } from './choreography3d.js';
 
 let motionEnabled = true;
 let core = initMotionCore({ enabled: true });
+const audio = createAudioEngine();
 
-const loadLevel2WebGL = (opts) => import('./media-webgl.js').then((m) => m.initMediaWebGL(opts));
+const loadLevel3WebGL = (opts) => import('./spatial-webgl.js').then((m) => m.initSpatial3DWebGL(opts));
 
-let flagship = mountLevel2Flagship(document.body, {
+let studio = mountLevel3Studio(document.body, {
   lenis: core.lenis,
   enabled: true,
   skipPreloader: false,
-  loadWebGL: loadLevel2WebGL,
+  loadWebGL: loadLevel3WebGL,
+  audio,
+});
+
+// Wire Sound Waveform Toggle
+const soundBtn = document.querySelector('[data-l3-sound-toggle]');
+const soundLabel = soundBtn?.querySelector('.l3-sound-label');
+soundBtn?.addEventListener('click', () => {
+  const on = audio.toggle();
+  soundBtn.classList.toggle('is-on', on);
+  soundBtn.setAttribute('aria-pressed', String(on));
+  if (soundLabel) soundLabel.textContent = on ? 'Sound: ON' : 'Sound: OFF';
+  if (on) audio.playOriginChord(studio.getStats().activeOrigin || 'ethiopia');
 });
 
 wireCommonUI({
   getLenis: () => core.lenis,
+  wrapTransition: (fn) => studio.runLiquidTransition?.(fn),
   onToggleMotion: (next) => {
     motionEnabled = next;
-    flagship.unmount?.();
+    studio.unmount?.();
     core.destroy();
     core = initMotionCore({ enabled: next });
-    flagship = mountLevel2Flagship(document.body, {
+    studio = mountLevel3Studio(document.body, {
       lenis: core.lenis,
       enabled: next,
       skipPreloader: true,
-      loadWebGL: loadLevel2WebGL,
+      loadWebGL: loadLevel3WebGL,
+      audio,
     });
   },
-  onFilterRefresh: () => flagship.refresh?.(),
-});
-
-// Wire Level 2 filter chips cleanly alongside shared booking
-const filterChips = document.querySelectorAll('.l2-chip');
-const ledgerRows = document.querySelectorAll('.l2-ledger-row');
-filterChips.forEach((chip) => {
-  chip.addEventListener('click', () => {
-    const f = chip.dataset.filter;
-    filterChips.forEach((c) => {
-      const act = c === chip;
-      c.classList.toggle('is-active', act);
-      c.setAttribute('aria-selected', String(act));
-    });
-    ledgerRows.forEach((row) => {
-      row.hidden = !(f === 'all' || row.dataset.category === f);
-    });
-    flagship.refresh?.();
-  });
+  onFilterRefresh: () => studio.refresh?.(),
 });
 
 document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
   anchor.addEventListener('click', (e) => {
     const id = anchor.getAttribute('href');
     if (!id || id === '#') return;
-    const target = document.querySelector(id);
-    if (target && core.lenis) {
+    const ch = Number(anchor.dataset.jumpChapter || 0);
+    const y = ch && studio.getJumpTarget ? studio.getJumpTarget(ch) : null;
+    if (core.lenis && typeof y === 'number') {
       e.preventDefault();
-      core.lenis.scrollTo(target, { offset: -64 });
+      core.lenis.scrollTo(y, { duration: 1.25 });
+      return;
+    }
+    const el = document.querySelector(id);
+    if (el && core.lenis) {
+      e.preventDefault();
+      core.lenis.scrollTo(el, { offset: -20 });
     }
   });
 });
 
 window.__kuroTier = {
   tier: 2,
-  getStats: () => ({ tier: 2, ...(flagship.getStats?.() || {}) }),
-  getWebGLStats: () => flagship.getStats?.()?.webgl || null,
+  getStats: () => ({ tier: 2, ...(studio.getStats?.() || {}) }),
+  getWebGLStats: () => studio.getStats?.()?.webgl || null,
+  setOriginMood: (id) => studio.setOriginMood?.(id, { playSound: false }),
+  triggerDragImpulse: (px) => studio.triggerDragImpulse?.(px),
+  toggleSound: () => soundBtn?.click(),
 };

@@ -19,10 +19,10 @@
       href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&display=block"
       rel="stylesheet"
     />
-    <script type="module" crossorigin src="../assets/level1-Cufjn-k4.js"></script>
+    <script type="module" crossorigin src="../assets/level1-CVe-cs80.js"></script>
     <link rel="modulepreload" crossorigin href="../assets/motion-vendor-CsJyFloR.js">
     <link rel="modulepreload" crossorigin href="../assets/motion-core-CP8w3fAH.js">
-    <link rel="stylesheet" crossorigin href="../assets/level1-C5m7ty17.css">
+    <link rel="stylesheet" crossorigin href="../assets/level1-jZnan4sa.css">
     <link rel="stylesheet" crossorigin href="../assets/base-DwZKQBvG.css">
   </head>
   <body>
@@ -111,7 +111,13 @@
               <p class="l1-hero-desc">
                 Single-origin micro-lots roasted lightly in twelve-kilogram cast-iron drums and extracted by weight and water mineral profile.
               </p>
-              <a class="cta-gold-pill" href="#menu" data-l1-magnetic>Explore Offerings</a>
+              <div class="l1-hero-actions">
+                <a class="cta-gold-pill" href="#menu" data-l1-magnetic>Explore Offerings</a>
+                <div class="l1-scroll-cue" aria-hidden="true">
+                  <span class="l1-cue-track"><span class="l1-cue-drop"></span></span>
+                  <span>Scroll</span>
+                </div>
+              </div>
             </div>
           </div>
         </div>
@@ -146,10 +152,11 @@
       <!-- ORIGIN & CALIBRATION -->
       <section class="l1-section" id="origin">
         <div class="container l1-origin-grid">
-          <div class="l1-origin-copy" data-l1-reveal>
-            <span class="mono-tag">01 · ROASTING DISCIPLINE</span>
-            <h2 class="l1-h2">Patience before heat reveals clarity in the cup.</h2>
-            <p class="l1-body">
+          <div class="l1-origin-copy">
+            <div class="l1-divider" data-l1-divider aria-hidden="true"></div>
+            <span class="mono-tag" data-l1-subcopy>01 · ROASTING DISCIPLINE</span>
+            <h2 class="l1-h2" data-l1-words>Patience before heat reveals clarity in the cup.</h2>
+            <p class="l1-body" data-l1-subcopy>
               Every harvest at Kuro begins with remineralized water calibrated to 45ppm carbonate hardness and a quiet 45-second bloom. Convective drum heat rests just past first crack so jasmine, bergamot, and stone-fruit aromatics remain intact.
             </p>
             <dl class="l1-specs frosted-panel">
@@ -184,9 +191,10 @@
       <!-- RITUAL PLATES: Opposing Multi-Depth Parallax (±70px) & Diagonal Masks -->
       <section class="l1-section l1-section--alt" id="ritual">
         <div class="container">
-          <div class="l1-section-head" data-l1-reveal>
-            <span class="mono-tag">02 · FOUR SENSORY MOVEMENTS</span>
-            <h2 class="l1-h2">From high-altitude cherries to warm stoneware service.</h2>
+          <div class="l1-section-head">
+            <div class="l1-divider" data-l1-divider aria-hidden="true"></div>
+            <span class="mono-tag" data-l1-subcopy>02 · FOUR SENSORY MOVEMENTS</span>
+            <h2 class="l1-h2" data-l1-words>From high-altitude cherries to warm stoneware service.</h2>
           </div>
 
           <div class="l1-dual-plates">
@@ -230,12 +238,13 @@
       <!-- OFFERINGS LEDGER -->
       <section class="l1-section" id="menu">
         <div class="container">
-          <div class="l1-menu-top" data-l1-reveal>
+          <div class="l1-divider" data-l1-divider aria-hidden="true"></div>
+          <div class="l1-menu-top">
             <div>
-              <span class="mono-tag">03 · SEASONAL BAR LEDGER</span>
-              <h2 class="l1-h2">Calibrated by lot and harvest elevation.</h2>
+              <span class="mono-tag" data-l1-subcopy>03 · SEASONAL BAR LEDGER</span>
+              <h2 class="l1-h2" data-l1-words>Calibrated by lot and harvest elevation.</h2>
             </div>
-            <div class="menu-filters" role="tablist" aria-label="Filter menu">
+            <div class="menu-filters" data-l1-subcopy role="tablist" aria-label="Filter menu">
               <button type="button" class="filter-chip is-active" role="tab" aria-selected="true" data-filter="all">All Lots</button>
               <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="filter">Hand Pour</button>
               <button type="button" class="filter-chip" role="tab" aria-selected="false" data-filter="espresso">Espresso</button>
@@ -286,21 +295,24 @@
 
       <!-- SALON FINALE -->
       <section class="l1-section l1-section--alt" id="visit">
-        <div class="container l1-visit-grid" data-l1-reveal>
-          <div>
-            <span class="mono-tag">04 · THE BASALT SALON</span>
-            <h2 class="l1-h2">Six seats at the tasting counter.</h2>
-            <p class="l1-body">
-              Friday through Sunday at 10:00 and 15:00, join our head roaster for a guided three-course extraction contrasting washed, honey, and anaerobic harvests.
-            </p>
-            <button type="button" class="cta-gold-pill" data-l1-magnetic data-open-booking aria-haspopup="dialog" aria-controls="booking-dialog">
-              Reserve Tasting Seat
-            </button>
-          </div>
-          <div class="frosted-panel l1-visit-card">
-            <div><span class="mono-tag">ADDRESS</span><p>418 Alder Street, Suite B · Portland, OR</p></div>
-            <div><span class="mono-tag">HOURS</span><p>Wed–Fri 07:30–17:00 · Sat–Sun 08:30–18:00</p></div>
-            <div><span class="mono-tag">ROAST CADENCE</span><p>Tuesdays &amp; Thursdays · Small-drum light lots</p></div>
+        <div class="container">
+          <div class="l1-divider" data-l1-divider aria-hidden="true"></div>
+          <div class="l1-visit-grid">
+            <div>
+              <span class="mono-tag" data-l1-subcopy>04 · THE BASALT SALON</span>
+              <h2 class="l1-h2" data-l1-words>Six seats at the tasting counter.</h2>
+              <p class="l1-body" data-l1-subcopy>
+                Friday through Sunday at 10:00 and 15:00, join our head roaster for a guided three-course extraction contrasting washed, honey, and anaerobic harvests.
+              </p>
+              <button type="button" class="cta-gold-pill" data-l1-magnetic data-l1-subcopy data-open-booking aria-haspopup="dialog" aria-controls="booking-dialog">
+                Reserve Tasting Seat
+              </button>
+            </div>
+            <div class="frosted-panel l1-visit-card">
+              <div><span class="mono-tag">ADDRESS</span><p>418 Alder Street, Suite B · Portland, OR</p></div>
+              <div><span class="mono-tag">HOURS</span><p>Wed–Fri 07:30–17:00 · Sat–Sun 08:30–18:00</p></div>
+              <div><span class="mono-tag">ROAST CADENCE</span><p>Tuesdays &amp; Thursdays · Small-drum light lots</p></div>
+            </div>
           </div>
         </div>
       </section>

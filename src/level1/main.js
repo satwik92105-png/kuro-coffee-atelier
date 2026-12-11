@@ -6,6 +6,38 @@ let motionEnabled = true;
 let core = initMotionCore({ enabled: true });
 let cleanups = [];
 
+function splitMaskWords(el) {
+  if (!el || el.dataset.l1Split === '1') {
+    return el ? [...el.querySelectorAll('.l1-word-inner')] : [];
+  }
+  const raw = el.textContent.replace(/\s+/g, ' ').trim();
+  el.setAttribute('aria-label', raw);
+  el.dataset.originalText = raw;
+  el.dataset.l1Split = '1';
+  el.innerHTML = '';
+
+  const inners = [];
+  raw.split(' ').forEach((word, i, arr) => {
+    const mask = document.createElement('span');
+    mask.className = 'l1-word-mask';
+    mask.setAttribute('aria-hidden', 'true');
+    const inner = document.createElement('span');
+    inner.className = 'l1-word-inner';
+    inner.textContent = word;
+    mask.appendChild(inner);
+    el.appendChild(mask);
+    inners.push(inner);
+    if (i < arr.length - 1) el.appendChild(document.createTextNode(' '));
+  });
+  return inners;
+}
+
+function restoreMaskWords(el) {
+  if (!el || el.dataset.l1Split !== '1') return;
+  el.textContent = el.dataset.originalText || el.textContent;
+  delete el.dataset.l1Split;
+}
+
 function mountLevel1({ skipHero = false } = {}) {
   cleanups.forEach((fn) => fn());
   cleanups = [];
@@ -20,12 +52,14 @@ function mountLevel1({ skipHero = false } = {}) {
   const marqueeTrack = document.querySelector('[data-l1-marquee-track]');
 
   if (!motionEnabled) {
+    document.querySelectorAll('[data-l1-words]').forEach(restoreMaskWords);
     if (preloader) preloader.style.display = 'none';
-    gsap.set('[data-animate-hidden], [data-l1-reveal], [data-l1-card]', {
+    gsap.set('[data-animate-hidden], [data-l1-reveal], [data-l1-subcopy], [data-l1-card], .l1-specs > div, .l1-caption, .l1-visit-card > div, .l1-footer-inner > span', {
       autoAlpha: 1,
       opacity: 1,
       clearProps: 'transform',
     });
+    gsap.set('[data-l1-divider]', { scaleX: 1, clearProps: 'transform' });
     gsap.set(heroBgWrap, { clipPath: 'inset(0% 0% 0% 0% round 0px)' });
     gsap.set('[data-l1-mask]', { clipPath: 'inset(0% 0% 0% 0% round 14px)' });
     gsap.set('[data-l1-hero-line], .l1-hero-img, .l1-parallax-img, [data-l1-marquee-track], [data-l1-magnetic], [data-l1-tilt]', {
@@ -78,6 +112,81 @@ function mountLevel1({ skipHero = false } = {}) {
         .fromTo(lines, { yPercent: 112, opacity: 0 }, { yPercent: 0, opacity: 1, duration: 0.95, stagger: 0.11 }, 0.98)
         .fromTo(reveals, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08 }, 1.18);
     }
+
+    // Editorial Hairline Divider Expansions
+    gsap.utils.toArray('[data-l1-divider]').forEach((div) => {
+      gsap.from(div, {
+        scaleX: 0,
+        duration: 0.95,
+        ease: 'cinematic',
+        scrollTrigger: {
+          trigger: div,
+          start: 'top 90%',
+          once: true,
+        },
+      });
+    });
+
+    // Smooth Masked Word Reveals on Section Headings
+    gsap.utils.toArray('[data-l1-words]').forEach((heading) => {
+      const words = splitMaskWords(heading);
+      if (!words.length) return;
+      gsap.from(words, {
+        yPercent: 112,
+        opacity: 0,
+        duration: 0.8,
+        stagger: 0.032,
+        force3D: true,
+        ease: 'editorial',
+        scrollTrigger: {
+          trigger: heading,
+          start: 'top 87%',
+          once: true,
+        },
+      });
+    });
+
+    // Subcopy & Meta Staggers
+    gsap.utils.toArray('[data-l1-subcopy]').forEach((sub) => {
+      gsap.set(sub, { force3D: true });
+      gsap.from(sub, {
+        y: 22,
+        autoAlpha: 0,
+        duration: 0.78,
+        delay: 0.1,
+        force3D: true,
+        ease: 'editorial',
+        scrollTrigger: {
+          trigger: sub,
+          start: 'top 89%',
+          once: true,
+        },
+      });
+    });
+
+    // Staggered Calibration Specs, Captions, Salon Contact & Footer Items
+    [
+      ['.l1-specs > div', '.l1-specs'],
+      ['.l1-caption', '#ritual'],
+      ['.l1-visit-card > div', '.l1-visit-card'],
+      ['.l1-footer-inner > span', '.l1-footer'],
+    ].forEach(([targets, trigger]) => {
+      const els = gsap.utils.toArray(targets);
+      if (!els.length) return;
+      gsap.from(els, {
+        y: 18,
+        autoAlpha: 0,
+        duration: 0.72,
+        stagger: 0.09,
+        force3D: true,
+        ease: 'editorial',
+        scrollTrigger: {
+          trigger,
+          start: 'top 92%',
+          once: true,
+        },
+      });
+    });
 
     // Scroll Narrative Staggers
     gsap.utils.toArray('[data-l1-reveal]').forEach((block) => {
@@ -212,7 +321,10 @@ function mountLevel1({ skipHero = false } = {}) {
       });
     });
   });
-  cleanups.push(() => ctx.revert());
+  cleanups.push(() => {
+    ctx.revert();
+    document.querySelectorAll('[data-l1-words]').forEach(restoreMaskWords);
+  });
 
   // Velocity-Reactive Marquee & Header Scroll Progress
   let xPct = 0;
@@ -294,6 +406,8 @@ window.__kuroTier = {
       tier: 1,
       enabled: motionEnabled,
       pinSpacers: document.querySelectorAll('.pin-spacer').length,
+      wordMaskCount: document.querySelectorAll('.l1-word-inner').length,
+      dividerCount: document.querySelectorAll('[data-l1-divider]').length,
       heroClipPath: heroBg ? getComputedStyle(heroBg).clipPath : null,
       heroImgTransform: heroImg ? getComputedStyle(heroImg).transform : null,
       originMaskClip: originFrame ? getComputedStyle(originFrame).clipPath : null,
