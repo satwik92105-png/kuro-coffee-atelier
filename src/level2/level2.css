@@ -240,12 +240,18 @@ html[data-motion='off'] .l3-canvas {
 }
 
 .l3-pre-center {
+  width: min(92vw, 42rem);
+  contain: layout;
   text-align: center;
   display: grid;
   gap: 0.75rem;
 }
 
 .l3-pre-word {
+  min-height: 1.35em;
+  display: grid;
+  place-items: center;
+  white-space: nowrap;
   font-family: var(--l3-serif);
   font-style: italic;
   font-size: clamp(2.8rem, 6.5vw, 5.2rem);

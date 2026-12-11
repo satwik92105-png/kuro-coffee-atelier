@@ -1,0 +1,281 @@
+/* Level 3 — $100k Awwwards Spatial Extension & Distinct UI Chrome */
+:root {
+  --l3-glow: rgba(200, 168, 126, 0.24);
+  --l3-accent-soft: #dcc8b0;
+}
+
+/* Remove static DOM noise filter on Level 3 (rendered directly in WebGL Pass 4 post-process) */
+html[data-tier='3'] .film-grain-overlay {
+  display: none !important;
+}
+
+/* Even more translucent vignettes so 4-pass WebGL fluid + 3D terrain + bokeh command every stage */
+html[data-tier='3'] .hero-vignette {
+  background:
+    radial-gradient(ellipse at 52% 46%, rgba(8, 7, 6, 0.0) 0%, rgba(8, 7, 6, 0.34) 84%),
+    linear-gradient(180deg, rgba(8, 7, 6, 0.24) 0%, transparent 45%, rgba(8, 7, 6, 0.36) 100%);
+}
+html[data-tier='3'] .story-scrim {
+  background:
+    linear-gradient(95deg, rgba(8, 7, 6, 0.42) 0%, rgba(8, 7, 6, 0.08) 54%, rgba(8, 7, 6, 0.34) 100%),
+    linear-gradient(180deg, rgba(8, 7, 6, 0.22) 0%, transparent 38%, rgba(8, 7, 6, 0.32) 100%);
+}
+html[data-tier='3'] .visit-stage {
+  background: radial-gradient(circle at 72% 40%, var(--l3-glow), rgba(8, 7, 6, 0.16) 72%);
+}
+
+/* Sound Waveform Button in HUD */
+.l3-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48rem;
+  padding: 0.52rem 0.9rem;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: rgba(17, 14, 12, 0.78);
+  color: var(--fg-champagne);
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease, background 0.25s ease;
+}
+.l3-sound-btn:hover,
+.l3-sound-btn.is-on {
+  border-color: var(--accent-gold);
+  color: var(--fg-cream);
+}
+.l3-wave {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 12px;
+}
+.l3-wave span {
+  display: block;
+  width: 2px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--accent-gold);
+  transition: height 0.2s ease, opacity 0.2s ease;
+  opacity: 0.55;
+}
+.l3-sound-btn.is-on .l3-wave span {
+  opacity: 1;
+  animation: l3WavePulse 0.9s ease-in-out infinite alternate;
+}
+.l3-sound-btn.is-on .l3-wave span:nth-child(2) { animation-delay: 0.15s; }
+.l3-sound-btn.is-on .l3-wave span:nth-child(3) { animation-delay: 0.3s; }
+.l3-sound-btn.is-on .l3-wave span:nth-child(4) { animation-delay: 0.45s; }
+.l3-sound-btn.is-on .l3-wave span:nth-child(5) { animation-delay: 0.6s; }
+@keyframes l3WavePulse {
+  0% { height: 3px; }
+  100% { height: 12px; }
+}
+
+/* Monumental Ghost Wordmark in 3D Depth Sandwich */
+.l3-hero-ghost-word {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  transform: translate3d(-50%, -50%, 0);
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-style: italic;
+  font-size: clamp(7rem, 22vw, 21rem);
+  letter-spacing: -0.05em;
+  line-height: 0.85;
+  color: transparent;
+  -webkit-text-stroke: 1px rgba(244, 237, 226, 0.11);
+  pointer-events: none;
+  z-index: 4;
+  user-select: none;
+}
+
+/* Interactive Origin Atmosphere Switcher Console */
+.l3-origin-console {
+  padding: 1.05rem 1.25rem;
+  border-radius: 16px;
+  border: 1px solid rgba(200, 168, 126, 0.28);
+  background: linear-gradient(155deg, rgba(20, 16, 13, 0.78), rgba(10, 9, 8, 0.68));
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  min-width: min(390px, 100%);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+}
+.l3-origin-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.35rem;
+  margin-block: 0.65rem 0.9rem;
+}
+.l3-origin-btn {
+  padding: 0.44rem 0.5rem;
+  border-radius: 8px;
+  border: 1px solid var(--hairline);
+  background: rgba(10, 9, 8, 0.55);
+  color: var(--muted);
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  transition: color 0.25s ease, border-color 0.25s ease, background 0.25s ease;
+}
+.l3-origin-btn:hover {
+  color: var(--fg-cream);
+  border-color: var(--accent-gold);
+}
+.l3-origin-btn.is-active {
+  background: var(--accent-gold);
+  border-color: var(--accent-gold);
+  color: var(--bg-obsidian);
+  font-weight: 500;
+}
+.l3-origin-telemetry {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--hairline);
+}
+.l3-origin-telemetry dt {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.l3-origin-telemetry dd {
+  margin: 0.2rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+  color: var(--fg-cream);
+}
+
+/* Draggable Physics Horizontal Gallery Controls */
+.l3-drag-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.7rem;
+}
+.l3-drag-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: 1px solid var(--hairline);
+  background: rgba(17, 14, 12, 0.78);
+  color: var(--fg-champagne);
+  font-family: var(--font-mono);
+  font-size: 0.8rem;
+  cursor: pointer;
+  display: grid;
+  place-items: center;
+  transition: border-color 0.2s ease, transform 0.2s ease;
+}
+.l3-drag-btn:hover {
+  border-color: var(--accent-gold);
+  transform: scale(1.06);
+}
+.h-gallery-viewport.is-grabbing {
+  user-select: none;
+}
+
+/* Lot Card Interactive Inspect Hint */
+.l3-lot-inspect-hint {
+  font-family: var(--font-mono);
+  font-size: 0.62rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-gold);
+}
+
+/* Full-Screen Liquid SVG Morph Curtain Overlay */
+.l3-liquid-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 10018;
+  pointer-events: none;
+}
+.l3-liquid-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+.l3-liquid-path {
+  fill: rgba(16, 13, 10, 0.98);
+  stroke: var(--accent-gold);
+  stroke-width: 0.4;
+}
+
+/* Interactive Lot Extraction Inspector Dialog */
+.l3-lot-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 10022;
+  background: rgba(6, 5, 4, 0.84);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+.l3-lot-dialog-backdrop[hidden] {
+  display: none;
+}
+.l3-lot-panel {
+  width: min(560px, 100%);
+  padding: 2rem;
+  border-radius: 18px;
+}
+.l3-curve-box {
+  margin-block: 1.2rem;
+  padding: 1rem 1.15rem;
+  border-radius: 12px;
+  border: 1px solid var(--hairline);
+  background: rgba(10, 9, 8, 0.65);
+}
+.l3-curve-svg {
+  width: 100%;
+  height: 92px;
+  display: block;
+}
+.l3-curve-stroke {
+  fill: none;
+  stroke: var(--accent-gold);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.l3-curve-fill {
+  fill: var(--l3-glow);
+}
+.l3-lot-metrics {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.85rem;
+  margin-top: 0.8rem;
+}
+.l3-lot-metrics dt {
+  font-family: var(--font-mono);
+  font-size: 0.6rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.l3-lot-metrics dd {
+  margin: 0.22rem 0 0;
+  font-family: var(--font-serif);
+  font-size: 1.1rem;
+  color: var(--fg-cream);
+}
+
+@media (max-width: 640px) {
+  .l3-origin-console {
+    min-width: 100%;
+  }
+  .l3-sound-label {
+    display: none;
+  }
+}
