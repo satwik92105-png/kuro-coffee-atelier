@@ -1,0 +1,20 @@
+{
+  "name": "kuro-coffee-atelier",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Side-by-side Level 1, Level 2, and Level 3 animated specialty coffee roastery websites built with motion-craft-engine.",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview --host 127.0.0.1 --port 4173"
+  },
+  "dependencies": {
+    "gsap": "^3.13.0",
+    "lenis": "^1.3.17",
+    "three": "^0.187.0"
+  },
+  "devDependencies": {
+    "vite": "^6.0.0"
+  }
+}

@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kuro Roastery — Motion Craft Engine Comparison</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230A0908'/%3E%3Ccircle cx='16' cy='16' r='6.5' fill='none' stroke='%23C8A87E' stroke-width='1.5'/%3E%3Ccircle cx='16' cy='16' r='1.75' fill='%23F4EDE2'/%3E%3C/svg%3E"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..500&family=Instrument+Sans:wght@400;500;600&display=block"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="./src/shared/base.css" />
+    <style>
+      .hub-shell {
+        min-height: 100vh;
+        padding-block: clamp(3.5rem, 8vh, 6rem);
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 3rem;
+        background: radial-gradient(ellipse at 50% 0%, rgba(200, 168, 126, 0.12), #0a0908 65%);
+      }
+      .hub-header {
+        max-width: 780px;
+      }
+      .hub-title {
+        margin: 0.7rem 0 1rem;
+        font-family: var(--font-serif);
+        font-weight: 300;
+        font-size: clamp(2.4rem, 5.5vw, 4.6rem);
+        line-height: 1.02;
+        letter-spacing: -0.03em;
+      }
+      .hub-sub {
+        margin: 0;
+        color: var(--muted);
+        max-width: 54ch;
+      }
+      .hub-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+      }
+      @media (max-width: 960px) {
+        .hub-grid {
+          grid-template-columns: 1fr;
+        }
+      }
+      .hub-card {
+        padding: 1.8rem;
+        border-radius: 16px;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        gap: 1.5rem;
+        transition: border-color 0.25s ease, transform 0.25s ease;
+      }
+      .hub-card:hover {
+        border-color: rgba(200, 168, 126, 0.55);
+        transform: translateY(-4px);
+      }
+      .hub-card h2 {
+        margin: 0.65rem 0 0.55rem;
+        font-family: var(--font-serif);
+        font-weight: 400;
+        font-size: 1.75rem;
+      }
+      .hub-card p {
+        margin: 0 0 1.2rem;
+        color: var(--muted);
+        font-size: 0.92rem;
+      }
+      .hub-list {
+        margin: 0;
+        padding: 0 0 0 1.1rem;
+        color: rgba(244, 237, 226, 0.78);
+        font-size: 0.86rem;
+        display: grid;
+        gap: 0.4rem;
+      }
+      .hub-thumb {
+        aspect-ratio: 16 / 9;
+        border-radius: 10px;
+        overflow: hidden;
+        border: 1px solid var(--hairline);
+      }
+      .hub-thumb img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+      }
+      .hub-footer {
+        padding-top: 1.2rem;
+        border-top: 1px solid var(--hairline);
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        font-family: var(--font-mono);
+        font-size: 0.68rem;
+        letter-spacing: 0.14em;
+        color: var(--muted);
+      }
+    </style>
+  </head>
+  <body>
+    <main class="hub-shell">
+      <div class="container">
+        <div class="hub-header">
+          <span class="mono-tag">KURO ROASTERY · THREE-TIER BENCHMARK</span>
+          <h1 class="hub-title">Compare Level 1, Level 2 &amp; Level 3 side by side.</h1>
+          <p class="hub-sub">
+            Same specialty coffee atelier, identical brand photography and offerings—built independently across three progressive tiers of motion and spatial craft.
+          </p>
+        </div>
+      </div>
+
+      <div class="container hub-grid">
+        <article class="hub-card frosted-panel">
+          <div>
+            <div class="hub-thumb">
+              <img src="./images/hero-extraction.jpg" alt="Kuro Roastery espresso" width="1344" height="756" />
+            </div>
+            <h2 class="hub-card-title">Level 1 · Editorial</h2>
+            <p>Clean, restrained smooth editorial motion driven by Lenis + GSAP.</p>
+            <ul class="hub-list">
+              <li>Masked hero line reveal &amp; frame settle</li>
+              <li>Scroll-triggered narrative staggers</li>
+              <li>Soft image parallax &amp; paused marquee</li>
+            </ul>
+          </div>
+          <a class="cta-gold-pill" href="./level-1/">Launch Level 1 →</a>
+        </article>
+
+        <article class="hub-card frosted-panel">
+          <div>
+            <div class="hub-thumb">
+              <img src="./images/slow-pourover.jpg" alt="Kuro Roastery slow pour over" width="864" height="1152" />
+            </div>
+            <h2>Level 2 · Flagship</h2>
+            <p>Agency-grade interactive cursor, sticky craft, and bending media shaders.</p>
+            <ul class="hub-list">
+              <li>Liquid-glass preloader + dual curtain wipe</li>
+              <li>4-layer custom cursor HUD + image portal</li>
+              <li>Sticky word highlight &amp; skewed horizontal gallery</li>
+            </ul>
+          </div>
+          <a class="cta-gold-pill" href="./level-2/">Launch Level 2 →</a>
+        </article>
+
+        <article class="hub-card frosted-panel">
+          <div>
+            <div class="hub-thumb">
+              <img src="./images/roast-smoke.jpg" alt="Kuro Roastery roasted beans" width="864" height="1152" />
+            </div>
+            <h2>Level 3 · Spatial 3D</h2>
+            <p>Full Level 2 architecture elevated inside an interactive 3D environment.</p>
+            <ul class="hub-list">
+              <li>128×128 Fresnel obsidian silk &amp; caustic terrain</li>
+              <li>Volumetric god rays + 12-point cursor wake</li>
+              <li>920 multi-plane bokeh streaks &amp; camera dolly</li>
+            </ul>
+          </div>
+          <a class="cta-gold-pill" href="./level-3/">Launch Level 3 →</a>
+        </article>
+      </div>
+
+      <footer class="container hub-footer">
+        <span>KURO ROASTERY · PORTLAND</span>
+        <span>MOTION CRAFT ENGINE COMPARISON</span>
+      </footer>
+    </main>
+  </body>
+</html>
