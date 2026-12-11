@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { createViewportGuard } from '../shared/motion-core.js';
 
+// Pass 1: Real-Time Curl-Noise & Pointer Wake Fluid Ping-Pong Shaders (RGBA8 Safe)
 const FULL_VERT = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -10,7 +11,6 @@ const FULL_VERT = /* glsl */ `
   }
 `;
 
-// Pass 1: 384x216 Real-Time Curl Fluid & Pointer Wake FBO (RGBA8 safe across all devices)
 const FLUID_FRAG = /* glsl */ `
   precision highp float;
   uniform sampler2D uPrev;
@@ -43,6 +43,7 @@ const FLUID_FRAG = /* glsl */ `
     vec2 curl = (vec2(n1, n2) - 0.5) * 0.0055;
     curl.y += uScrollVelocity * 0.0045;
 
+    // 5-tap mild advection + diffusion
     vec4 center = texture2D(uPrev, clamp(vUv - curl, 0.002, 0.998));
     vec4 blur = (
       texture2D(uPrev, clamp(vUv - curl + vec2(uTexel.x, 0.0), 0.002, 0.998)) +
@@ -58,93 +59,120 @@ const FLUID_FRAG = /* glsl */ `
     float d = distance(vUv, uPointer);
     float speed = clamp(length(uPointerDelta) * 28.0, 0.08, 1.0);
     float splat = exp(-d * d * 135.0) * speed;
-    density = clamp(density + splat * 0.58 + abs(uScrollVelocity) * 0.014 * n1, 0.0, 1.0);
+    density = clamp(density + splat * 0.58 + abs(uScrollVelocity) * 0.012 * n1, 0.0, 1.0);
     flow = clamp(flow + normalize(uPointerDelta + 0.0001) * splat * 0.48, -0.5, 0.5);
 
     if (uShockwave > 0.005) {
       float ring = exp(-pow(abs(d - (1.0 - uShockwave) * 0.72) * 18.0, 2.0)) * uShockwave;
-      density = clamp(density + ring * 0.68, 0.0, 1.0);
+      density = clamp(density + ring * 0.65, 0.0, 1.0);
     }
 
     gl_FragColor = vec4(density, flow.x + 0.5, flow.y + 0.5, clamp(splat + uShockwave * 0.5, 0.0, 1.0));
   }
 `;
 
-// Sculptural Iridescent Molten-Brass Ribbon Shader (180x32 high-subdivision centerpiece)
-const SCULPT_VERT = /* glsl */ `
+// Pass 2: 64x64 Fresnel Silk + Caustic Terrain reacting directly to Live Fluid Texture
+const LANDSCAPE_VERT = /* glsl */ `
   uniform float uTime;
-  uniform float uTwist;
   uniform float uScrollVelocity;
+  uniform sampler2D uFluidTex;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
-  varying vec2 vUv;
-  varying float vNoise;
+  varying float vElevation;
+  varying float vFluid;
+  varying vec2 vSurfUv;
 
   void main() {
-    vUv = uv;
     vec3 pos = position;
-    float wave = sin(uv.x * 18.8495 + uTime * 1.15) * cos(uv.y * 6.2831 - uTime * 0.9);
-    float breathe = wave * (0.045 + uTwist * 0.045 + clamp(abs(uScrollVelocity), 0.0, 1.0) * 0.05);
-    pos += normal * breathe;
+    float surge = 1.0 + clamp(abs(uScrollVelocity) * 0.4, 0.0, 1.15);
+    float px = pos.x * 0.4 + uTime * 0.24 * surge;
+    float py = pos.y * 0.34 - uTime * 0.19;
+    float pz = (pos.x * 0.55 - pos.y * 0.45) * 0.28 + uTime * 0.14;
 
+    float sPx = sin(px);
+    float cPx = cos(px);
+    float sPy = sin(py);
+    float cPy = cos(py);
+    float sPz = sin(pz);
+    float cPz = cos(pz);
+
+    vec2 fluidUv = clamp(pos.xy * vec2(0.032, 0.044) + 0.5, 0.01, 0.99);
+    float fluid = texture2D(uFluidTex, fluidUv).r;
+
+    float h = (sPx * cPy + sPz * 0.42) * 0.92 + fluid * 0.72;
+    float dhdx = (cPx * 0.4 * cPy + cPz * 0.154 * 0.42) * 0.92;
+    float dhdy = (-sPx * sPy * 0.34 - cPz * 0.126 * 0.42) * 0.92;
+    pos.z += h;
+
+    vec3 objNormal = normalize(vec3(-dhdx, -dhdy, 1.0));
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
-    vNormalView = normalize(normalMatrix * normal);
+    vNormalView = normalize(normalMatrix * objNormal);
     vViewPos = -mvPos.xyz;
-    vNoise = wave;
+    vElevation = h;
+    vFluid = fluid;
+    vSurfUv = pos.xy;
     gl_Position = projectionMatrix * mvPos;
   }
 `;
 
-const SCULPT_FRAG = /* glsl */ `
+const LANDSCAPE_FRAG = /* glsl */ `
   precision highp float;
   uniform vec3 uBaseColor;
-  uniform vec3 uRimColor;
   uniform vec3 uCrestColor;
+  uniform vec3 uRimColor;
+  uniform float uFogDensity;
   uniform float uTime;
-  uniform float uShockwave;
   varying vec3 vNormalView;
   varying vec3 vViewPos;
-  varying vec2 vUv;
-  varying float vNoise;
+  varying float vElevation;
+  varying float vFluid;
+  varying vec2 vSurfUv;
 
   void main() {
     vec3 N = normalize(vNormalView);
     vec3 V = normalize(vViewPos);
 
-    vec3 L1 = normalize(vec3(0.55 * cos(uTime * 0.3), 0.78, 0.6));
+    vec3 L1 = normalize(vec3(0.45 * cos(uTime * 0.22), 0.72, 0.55));
     vec3 H1 = normalize(L1 + V);
     float nh1 = max(dot(N, H1), 0.0);
-    float nh1_8 = pow(nh1, 24.0);
+    float nh1_4 = nh1 * nh1;
+    nh1_4 *= nh1_4;
+    float spec1 = nh1_4 * nh1_4 * nh1_4;
 
-    vec3 L2 = normalize(vec3(-0.7, -0.35, 0.55));
-    vec3 H2 = normalize(L2 + V);
-    float nh2 = pow(max(dot(N, H2), 0.0), 10.0);
+    float f1 = clamp(1.0 - max(dot(N, V), 0.0), 0.0, 1.0);
+    float fresnel = f1 * f1 * f1;
+    float ridge = clamp(vElevation * 0.52 + 0.45, 0.0, 1.0);
 
-    float ndv = clamp(dot(N, V), 0.0, 1.0);
-    float fresnel = pow(1.0 - ndv, 2.4);
+    float veinWave = abs(fract(vElevation * 2.5 + vSurfUv.x * 0.055 - uTime * 0.06) - 0.5);
+    float veinWave2 = abs(fract(vElevation * 4.2 - vSurfUv.y * 0.045 + uTime * 0.04) - 0.5);
+    float caustic = smoothstep(0.065, 0.0, veinWave) * (0.3 + ridge * 0.52)
+                  + smoothstep(0.04, 0.0, veinWave2) * (0.14 + ridge * 0.28);
 
-    // Striated spun-brass & coffee-oil interference sheen
-    float bands = 0.5 + 0.5 * sin(vUv.x * 48.0 + vNoise * 2.5 - uTime * 0.6);
-    vec3 darkBody = mix(uBaseColor, uCrestColor * 0.65, bands * 0.55 + ndv * 0.3);
-    vec3 col = darkBody;
-    col += uRimColor * fresnel * (1.05 + bands * 0.45);
-    col += mix(uRimColor, vec3(1.0, 0.96, 0.88), 0.65) * (nh1_8 * 0.85 + nh2 * 0.28);
-    col += uRimColor * uShockwave * fresnel * 0.8;
+    vec3 col = mix(uBaseColor, uCrestColor, ridge * 0.85);
+    col += uRimColor * fresnel * (0.68 + ridge * 0.55);
+    col += uRimColor * caustic * 0.52;
+    col += mix(uRimColor, vec3(0.98, 0.95, 0.90), 0.55) * spec1 * 0.52;
+    col += mix(uRimColor, vec3(1.0, 0.94, 0.84), 0.45) * vFluid * 0.48;
 
+    float depthSq = dot(vViewPos, vViewPos);
+    float fogFactor = clamp(depthSq * uFogDensity * uFogDensity * 0.5, 0.0, 0.92);
+    col = mix(col, uBaseColor, fogFactor);
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-// Volumetric God Rays
+// Volumetric Light Shafts
 const RAY_VERT = /* glsl */ `
   uniform float uScrollVelocity;
   uniform vec2 uMouse;
   uniform float uPhase;
   varying vec2 vUv;
+
   void main() {
     vUv = uv;
     vec3 pos = position;
-    pos.x += (uv.y - 0.5) * (uScrollVelocity * 0.9 + (uMouse.x - 0.5) * 1.15) * (0.7 + 0.3 * sin(uPhase));
+    float sway = (uv.y - 0.5) * (uScrollVelocity * 0.9 + (uMouse.x - 0.5) * 1.15);
+    pos.x += sway * (0.7 + 0.3 * sin(uPhase));
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -156,16 +184,19 @@ const RAY_FRAG = /* glsl */ `
   uniform vec3 uRayColor;
   uniform float uIntensity;
   varying vec2 vUv;
+
   void main() {
     float hMask = sin(vUv.x * 3.14159265);
     hMask *= hMask;
-    float vMask = smoothstep(0.0, 0.25, vUv.y) * smoothstep(1.0, 0.06, vUv.y);
-    float ribbons = 0.55 + 0.45 * sin(vUv.x * 13.0 + uTime * 0.35 + uPhase);
-    gl_FragColor = vec4(uRayColor, hMask * vMask * ribbons * uIntensity);
+    float vMask = smoothstep(0.0, 0.28, vUv.y) * smoothstep(1.0, 0.06, vUv.y);
+    float ribbons = 0.55 + 0.45 * sin(vUv.x * 14.0 + uTime * 0.35 + uPhase);
+    float ribbons2 = 0.65 + 0.35 * cos(vUv.x * 23.0 - uTime * 0.22 + uPhase * 1.7);
+    float alpha = hMask * vMask * ribbons * ribbons2 * uIntensity;
+    gl_FragColor = vec4(uRayColor, alpha);
   }
 `;
 
-// 1,200 Multi-Plane Thermal Aroma Bokeh Particles
+// 1,000 Multi-Plane Depth Bokeh + Scroll Kinetic Streaks
 const BOKEH_VERT = /* glsl */ `
   attribute float aScale;
   attribute float aPhase;
@@ -179,24 +210,24 @@ const BOKEH_VERT = /* glsl */ `
 
   void main() {
     vec3 pos = position;
-    float t = uTime * 0.28 + aPhase;
-    pos.x += sin(t + pos.y * 0.4) * 0.52;
-    pos.y += cos(t * 0.8 + pos.x * 0.35) * 0.42;
-    pos.z += uScrollVelocity * aDepthLayer * 1.25;
+    float t = uTime * 0.26 + aPhase;
+    pos.x += sin(t + pos.y * 0.38) * 0.46;
+    pos.y += cos(t * 0.82 + pos.x * 0.34) * 0.36;
+    pos.z += uScrollVelocity * aDepthLayer * 1.15;
 
     vec2 d = pos.xy - uPointerWorld;
     float inf = exp(-dot(d, d) * 0.24);
     vec2 tangent = vec2(-d.y, d.x);
-    pos.xy += normalize(d + tangent * 0.78 + vec2(0.0001)) * inf * 0.85;
+    pos.xy += normalize(d + tangent * 0.75 + vec2(0.0001)) * inf * 0.78;
 
     vec4 mvPos = modelViewMatrix * vec4(pos, 1.0);
     float distToCam = max(0.85, -mvPos.z);
     float isFg = step(0.88, aDepthLayer);
-    float sizeMul = mix(92.0, 140.0, isFg);
-    gl_PointSize = clamp(aScale * uDpr * (sizeMul / distToCam), 2.5, mix(14.0, 22.0, isFg));
-    float baseA = mix(0.42 + 0.3 * sin(t * 1.4), 0.16 + 0.08 * sin(t), isFg);
-    vAlpha = clamp((20.0 - distToCam) * 0.058, 0.0, 1.0) * (baseA + inf * 0.34);
-    vStretch = clamp(abs(uScrollVelocity) * 1.9, 0.0, 0.7);
+    float sizeMul = mix(96.0, 145.0, isFg);
+    gl_PointSize = clamp(aScale * uDpr * (sizeMul / distToCam), 2.5, mix(15.0, 24.0, isFg));
+    float baseA = mix(0.45 + 0.32 * sin(t * 1.4), 0.18 + 0.08 * sin(t), isFg);
+    vAlpha = clamp((19.0 - distToCam) * 0.062, 0.0, 1.0) * (baseA + inf * 0.32);
+    vStretch = clamp(abs(uScrollVelocity) * 1.85, 0.0, 0.7);
     gl_Position = projectionMatrix * mvPos;
   }
 `;
@@ -206,6 +237,7 @@ const BOKEH_FRAG = /* glsl */ `
   uniform vec3 uParticleColor;
   varying float vAlpha;
   varying float vStretch;
+
   void main() {
     vec2 c = gl_PointCoord - vec2(0.5);
     c.y *= (1.0 - vStretch);
@@ -216,18 +248,21 @@ const BOKEH_FRAG = /* glsl */ `
   }
 `;
 
-// DOM-Synced Curved Specimen Cards (Chamber 03 & 04 plates)
+// DOM-Synced Media Planes
 const PLANE_VERT = /* glsl */ `
   uniform float uScrollVelocity;
   uniform float uHover;
   uniform vec2 uHoverUv;
   varying vec2 vUv;
+
   void main() {
     vUv = uv;
     vec3 pos = position;
-    pos.y += sin(uv.x * 3.14159265) * uScrollVelocity * 0.068;
+    float wave = sin(uv.x * 3.14159265) * uScrollVelocity * 0.072;
     float dist = distance(uv, uHoverUv);
-    pos.z += smoothstep(0.45, 0.0, dist) * uHover * 0.032;
+    float bulge = smoothstep(0.45, 0.0, dist) * uHover * 0.032;
+    pos.y += wave;
+    pos.z += bulge;
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -245,23 +280,34 @@ const PLANE_FRAG = /* glsl */ `
   uniform vec2 uPlaneSize;
   uniform float uTexAspect;
   uniform float uRadiusPx;
+  uniform float uEdgeBlend;
+  uniform vec4 uClipInset;
   varying vec2 vUv;
 
   vec2 coverUv(vec2 uv, float planeAspect, float texAspect) {
     vec2 s = vec2(1.0);
-    if (planeAspect > texAspect) s.y = texAspect / planeAspect;
-    else s.x = planeAspect / texAspect;
+    if (planeAspect > texAspect) {
+      s.y = texAspect / planeAspect;
+    } else {
+      s.x = planeAspect / texAspect;
+    }
     return (uv - 0.5) * s + 0.5;
   }
 
   void main() {
-    vec2 pPx = (vUv - 0.5) * uPlaneSize;
-    float maxR = min(uRadiusPx, min(uPlaneSize.x, uPlaneSize.y) * 0.5);
-    vec2 halfSize = uPlaneSize * 0.5 - vec2(maxR);
-    vec2 d = abs(pPx) - halfSize;
-    float sdf = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - maxR;
-    float cornerAlpha = 1.0 - smoothstep(-1.0, 1.0, sdf);
-    if (cornerAlpha <= 0.001 || uOpacity <= 0.001) discard;
+    float cornerAlpha = 1.0;
+    if (uRadiusPx > 0.5 || uClipInset.x > 0.0005 || uClipInset.y > 0.0005) {
+      vec2 pPx = (vUv - 0.5) * uPlaneSize;
+      vec2 insetH = vec2(uClipInset.w + uClipInset.y, uClipInset.x + uClipInset.z);
+      vec2 centerShift = vec2(uClipInset.w - uClipInset.y, uClipInset.z - uClipInset.x) * 0.5 * uPlaneSize;
+      vec2 activeSize = max(vec2(2.0), uPlaneSize * (1.0 - insetH));
+      float maxR = min(uRadiusPx, min(activeSize.x, activeSize.y) * 0.5);
+      vec2 halfSize = activeSize * 0.5 - vec2(maxR);
+      vec2 d = abs(pPx - centerShift) - halfSize;
+      float sdf = length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - maxR;
+      cornerAlpha = 1.0 - smoothstep(-1.0, 1.0, sdf);
+      if (cornerAlpha <= 0.001 || uOpacity <= 0.001) discard;
+    }
 
     float planeAspect = uPlaneSize.x / max(1.0, uPlaneSize.y);
     vec2 uv = coverUv(vUv, planeAspect, max(0.01, uTexAspect));
@@ -270,10 +316,11 @@ const PLANE_FRAG = /* glsl */ `
     if (uHover > 0.005) {
       float dist = distance(vUv, uHoverUv);
       float ripple = sin(dist * 24.0 - uTime * 4.5) * smoothstep(0.42, 0.0, dist) * uHover * 0.012;
-      uv += normalize(vUv - uHoverUv + 0.0001) * ripple;
+      vec2 dir = normalize(vUv - uHoverUv + 0.0001);
+      uv += dir * ripple;
     }
 
-    float rgbShift = abs(uScrollVelocity) * 0.0075 + uHover * 0.0025;
+    float rgbShift = abs(uScrollVelocity) * 0.008 + uHover * 0.0026;
     vec3 rgb;
     if (rgbShift > 0.0005) {
       rgb.r = texture2D(uTexture, clamp(uv + vec2(rgbShift, 0.0), 0.001, 0.999)).r;
@@ -282,17 +329,19 @@ const PLANE_FRAG = /* glsl */ `
     } else {
       rgb = texture2D(uTexture, clamp(uv, 0.001, 0.999)).rgb;
     }
-    gl_FragColor = vec4(rgb, uOpacity * cornerAlpha);
+
+    vec2 dv = vUv - vec2(0.5);
+    float radFade = mix(1.0, clamp(1.0 - dot(dv, dv) * 1.45, 0.24, 1.0), uEdgeBlend);
+    gl_FragColor = vec4(rgb, uOpacity * cornerAlpha * radFade);
   }
 `;
 
-// Pass 4: Cinema Post-Processing Composite (Halation Bloom + Fluid Smoke + Chromatic Fringe + Micro Film Grain)
+// Pass 4: Cinema Post-Processing Composite (Halation Bloom + Fluid Smoke Overlay + Chromatic Fringe + Micro Film Grain + Vignette)
 const POST_FRAG = /* glsl */ `
   precision highp float;
   uniform sampler2D uSceneTex;
   uniform sampler2D uFluidTex;
   uniform vec2 uTexel;
-  uniform vec3 uBaseColor;
   uniform vec3 uRimColor;
   uniform float uScrollVelocity;
   uniform float uShockwave;
@@ -306,7 +355,7 @@ const POST_FRAG = /* glsl */ `
   void main() {
     vec2 center = vUv - 0.5;
     float edgeDist = length(center);
-    float ca = (abs(uScrollVelocity) * 0.0045 + uShockwave * 0.012) * edgeDist;
+    float ca = (abs(uScrollVelocity) * 0.0042 + uShockwave * 0.012) * edgeDist;
     vec2 dir = normalize(center + 0.0001) * ca;
 
     float r = texture2D(uSceneTex, clamp(vUv + dir, 0.001, 0.999)).r;
@@ -314,7 +363,8 @@ const POST_FRAG = /* glsl */ `
     float b = texture2D(uSceneTex, clamp(vUv - dir, 0.001, 0.999)).b;
     vec3 col = vec3(r, g, b);
 
-    vec2 o = uTexel * 5.0;
+    // 4-tap Diagonal Cinema Halation Bloom
+    vec2 o = uTexel * 4.5;
     vec3 bloomTap = (
       texture2D(uSceneTex, clamp(vUv + vec2(o.x, o.y), 0.001, 0.999)).rgb +
       texture2D(uSceneTex, clamp(vUv + vec2(-o.x, o.y), 0.001, 0.999)).rgb +
@@ -322,45 +372,45 @@ const POST_FRAG = /* glsl */ `
       texture2D(uSceneTex, clamp(vUv + vec2(-o.x, -o.y), 0.001, 0.999)).rgb
     ) * 0.25;
     float luma = dot(bloomTap, vec3(0.299, 0.587, 0.114));
-    col += mix(bloomTap, uRimColor, 0.4) * smoothstep(0.28, 0.92, luma) * 0.36;
+    float bloomMask = smoothstep(0.32, 0.95, luma);
+    col += mix(bloomTap, uRimColor, 0.35) * bloomMask * 0.32;
 
-    // Luminous fluid smoke curl wake
+    // Live Fluid Smoke / Pointer Wake Glow Composite
     vec4 fl = texture2D(uFluidTex, vUv);
-    col += mix(uRimColor, vec3(1.0, 0.92, 0.78), 0.25) * fl.r * 0.22;
+    col += uRimColor * fl.r * 0.16;
 
-    col += (grain(vUv * 800.0) - 0.5) * 0.028;
-    col = mix(uBaseColor * 0.85, col, smoothstep(1.3, 0.38, edgeDist * 1.15));
+    // Subtle analog film grain + warm optical vignette
+    float n = (grain(vUv * 800.0) - 0.5) * 0.032;
+    col += n;
+    col *= smoothstep(1.22, 0.35, edgeDist * 1.15);
+
     gl_FragColor = vec4(col, 1.0);
   }
 `;
 
-// Camera flight path across the 5 spatial chambers
-const FLIGHT_KEYFRAMES = [
-  { p: 0.0, pos: new THREE.Vector3(0.0, 0.15, 6.2), look: new THREE.Vector3(0.0, 0.0, 0.0) },
-  { p: 0.25, pos: new THREE.Vector3(-2.1, 0.85, 4.4), look: new THREE.Vector3(-0.35, 0.1, 0.0) },
-  { p: 0.5, pos: new THREE.Vector3(1.9, -0.4, 5.2), look: new THREE.Vector3(0.2, 0.0, 0.0) },
-  { p: 0.75, pos: new THREE.Vector3(-0.4, 1.85, 4.7), look: new THREE.Vector3(0.0, 0.05, 0.0) },
-  { p: 1.0, pos: new THREE.Vector3(0.0, 0.1, 7.2), look: new THREE.Vector3(0.0, 0.0, 0.0) },
+const CAMERA_KEYFRAMES = [
+  { p: 0.0, pos: new THREE.Vector3(0.0, 0.65, 6.1) },
+  { p: 0.25, pos: new THREE.Vector3(-0.95, 1.15, 4.85) },
+  { p: 0.5, pos: new THREE.Vector3(1.15, 0.32, 4.35) },
+  { p: 0.75, pos: new THREE.Vector3(-0.52, 1.75, 5.45) },
+  { p: 1.0, pos: new THREE.Vector3(0.0, 0.42, 6.75) },
 ];
 
-function sampleFlight(progress, outPos, outLook) {
-  const c = gsap.utils.clamp(0, 1, progress);
-  for (let i = 0; i < FLIGHT_KEYFRAMES.length - 1; i++) {
-    const a = FLIGHT_KEYFRAMES[i];
-    const b = FLIGHT_KEYFRAMES[i + 1];
-    if (c >= a.p && c <= b.p) {
-      const t = (c - a.p) / Math.max(0.0001, b.p - a.p);
-      const st = t * t * (3 - 2 * t);
-      outPos.lerpVectors(a.pos, b.pos, st);
-      outLook.lerpVectors(a.look, b.look, st);
+function sampleCameraSpline(progress, outVec) {
+  const clamped = gsap.utils.clamp(0, 1, progress);
+  for (let i = 0; i < CAMERA_KEYFRAMES.length - 1; i++) {
+    const a = CAMERA_KEYFRAMES[i];
+    const b = CAMERA_KEYFRAMES[i + 1];
+    if (clamped >= a.p && clamped <= b.p) {
+      const t = (clamped - a.p) / Math.max(0.0001, b.p - a.p);
+      outVec.lerpVectors(a.pos, b.pos, t * t * (3 - 2 * t));
       return;
     }
   }
-  outPos.copy(FLIGHT_KEYFRAMES[FLIGHT_KEYFRAMES.length - 1].pos);
-  outLook.copy(FLIGHT_KEYFRAMES[FLIGHT_KEYFRAMES.length - 1].look);
+  outVec.copy(CAMERA_KEYFRAMES[CAMERA_KEYFRAMES.length - 1].pos);
 }
 
-export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, getDocProgress }) {
+export function initSpatial3DWebGL({ canvas, lenis, getHorizontalState, getParallaxY, getDocProgress }) {
   if (!canvas) return null;
 
   let renderer;
@@ -392,7 +442,7 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     rtOpts
   );
 
-  // Pass 1: Fluid
+  // Pass 1: Fluid simulation scene
   const fluidCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
   const quadGeo = new THREE.PlaneGeometry(2, 2);
   const fluidUniforms = {
@@ -408,69 +458,58 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
   const fluidMat = new THREE.ShaderMaterial({ vertexShader: FULL_VERT, fragmentShader: FLUID_FRAG, uniforms: fluidUniforms, depthWrite: false, depthTest: false });
   fluidScene.add(new THREE.Mesh(quadGeo, fluidMat));
 
-  // Pass 2: 3D Sculpture World
+  // Pass 2: 3D Spatial World
   const bg3dScene = new THREE.Scene();
   const perspCam = new THREE.PerspectiveCamera(42, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 80);
-  perspCam.position.copy(FLIGHT_KEYFRAMES[0].pos);
-  const camTarget = FLIGHT_KEYFRAMES[0].pos.clone();
-  const lookTarget = FLIGHT_KEYFRAMES[0].look.clone();
-  const curLook = FLIGHT_KEYFRAMES[0].look.clone();
+  perspCam.position.copy(CAMERA_KEYFRAMES[0].pos);
+  const camTarget = CAMERA_KEYFRAMES[0].pos.clone();
+  const splineTarget = new THREE.Vector3();
 
-  const targetBase = new THREE.Color('#050507');
-  const targetCrest = new THREE.Color('#2c1d15');
-  const targetRim = new THREE.Color('#e6c38a');
-  let targetTwist = 0.25;
-  let currentTwist = 0.25;
+  let chapterBase = '#0A0908';
+  let chapterCrest = '#382314';
+  let chapterRim = '#C8A87E';
+  let moodTint = null; // When user clicks Origin Switcher, blends actively!
+  const targetBase = new THREE.Color(chapterBase);
+  const targetCrest = new THREE.Color(chapterCrest);
+  const targetRim = new THREE.Color(chapterRim);
 
-  // High-subdivision Sculptural TorusKnot Crema/Brass Vortex
-  const sculptGeo = new THREE.TorusKnotGeometry(1.45, 0.34, 180, 32, 2, 3);
-  const sculptUniforms = {
+  const landscapeUniforms = {
     uTime: { value: 0 },
-    uTwist: { value: 0.25 },
     uScrollVelocity: { value: 0 },
-    uShockwave: { value: 0 },
-    uBaseColor: { value: new THREE.Color('#09080c') },
-    uCrestColor: { value: new THREE.Color('#2c1d15') },
-    uRimColor: { value: new THREE.Color('#e6c38a') },
+    uFluidTex: { value: fluidB.texture },
+    uBaseColor: { value: new THREE.Color(chapterBase) },
+    uCrestColor: { value: new THREE.Color(chapterCrest) },
+    uRimColor: { value: new THREE.Color(chapterRim) },
+    uFogDensity: { value: 0.058 },
   };
-  const sculptMat = new THREE.ShaderMaterial({
-    vertexShader: SCULPT_VERT,
-    fragmentShader: SCULPT_FRAG,
-    uniforms: sculptUniforms,
+  const landscapeGeo = new THREE.PlaneGeometry(36, 26, 64, 64);
+  const landscapeMat = new THREE.ShaderMaterial({
+    vertexShader: LANDSCAPE_VERT,
+    fragmentShader: LANDSCAPE_FRAG,
+    uniforms: landscapeUniforms,
+    depthWrite: false,
+    depthTest: false,
   });
-  const sculptGroup = new THREE.Group();
-  const sculptMesh = new THREE.Mesh(sculptGeo, sculptMat);
-  sculptGroup.add(sculptMesh);
+  const landscapeMesh = new THREE.Mesh(landscapeGeo, landscapeMat);
+  landscapeMesh.renderOrder = -3;
+  landscapeMesh.rotation.x = -Math.PI * 0.34;
+  landscapeMesh.position.set(0, -1.4, -5.8);
+  bg3dScene.add(landscapeMesh);
 
-  // Outer Precision Gyroscopic Calibration Ring
-  const ringGeo = new THREE.TorusGeometry(2.55, 0.012, 16, 128);
-  const ringMat = new THREE.MeshBasicMaterial({ color: '#e6c38a', transparent: true, opacity: 0.32 });
-  const outerRing = new THREE.Mesh(ringGeo, ringMat);
-  outerRing.rotation.x = Math.PI * 0.38;
-  sculptGroup.add(outerRing);
-
-  const ringGeo2 = new THREE.TorusGeometry(2.95, 0.008, 12, 128);
-  const ringMat2 = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.16 });
-  const outerRing2 = new THREE.Mesh(ringGeo2, ringMat2);
-  outerRing2.rotation.y = Math.PI * 0.28;
-  sculptGroup.add(outerRing2);
-
-  bg3dScene.add(sculptGroup);
-
-  // Volumetric God Rays
+  const rayConfigs = [
+    { x: -5.2, y: 2.2, z: -6.5, rotZ: -0.44, w: 4.2, h: 22, phase: 0.4, intensity: 0.095 },
+    { x: -1.1, y: 2.6, z: -5.0, rotZ: -0.38, w: 3.8, h: 24, phase: 1.9, intensity: 0.105 },
+    { x: 2.8, y: 2.0, z: -6.8, rotZ: -0.49, w: 4.6, h: 22, phase: 3.4, intensity: 0.088 },
+    { x: 6.0, y: 2.4, z: -5.8, rotZ: -0.41, w: 4.0, h: 24, phase: 5.1, intensity: 0.095 },
+  ];
   const rayGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
-  const rays = [
-    { x: -4.8, y: 1.8, z: -5.5, rotZ: -0.45, w: 4.0, h: 20, phase: 0.5, intensity: 0.09 },
-    { x: -0.9, y: 2.2, z: -4.5, rotZ: -0.37, w: 3.6, h: 22, phase: 2.0, intensity: 0.10 },
-    { x: 2.8, y: 1.6, z: -5.8, rotZ: -0.49, w: 4.4, h: 20, phase: 3.5, intensity: 0.085 },
-    { x: 5.5, y: 2.0, z: -5.0, rotZ: -0.41, w: 3.8, h: 22, phase: 5.0, intensity: 0.09 },
-  ].map((cfg) => {
+  const rays = rayConfigs.map((cfg) => {
     const uniforms = {
       uTime: { value: 0 },
       uScrollVelocity: { value: 0 },
       uMouse: { value: new THREE.Vector2(0.5, 0.5) },
       uPhase: { value: cfg.phase },
-      uRayColor: { value: new THREE.Color('#e6c38a') },
+      uRayColor: { value: new THREE.Color('#DCC8B0') },
       uIntensity: { value: cfg.intensity },
     };
     const mat = new THREE.ShaderMaterial({
@@ -491,8 +530,32 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     return { mesh, mat, uniforms };
   });
 
-  // 1,200 Multi-Plane Thermal Bokeh Particles
-  const PARTICLE_COUNT = 1200;
+  // Optical Meridian Halo Ring Trio in deep perspective horizon
+  const haloSpecs = [
+    { inner: 2.35, outer: 2.375, z: -4.2, tiltX: 1.05, tiltY: 0.25, speed: 0.14, opacity: 0.28 },
+    { inner: 3.1, outer: 3.122, z: -4.6, tiltX: -0.92, tiltY: -0.35, speed: -0.1, opacity: 0.22 },
+    { inner: 3.9, outer: 3.92, z: -5.1, tiltX: 0.72, tiltY: 0.45, speed: 0.08, opacity: 0.16 },
+  ];
+  const haloRings = haloSpecs.map((spec) => {
+    const geo = new THREE.RingGeometry(spec.inner, spec.outer, 128);
+    const mat = new THREE.MeshBasicMaterial({
+      color: new THREE.Color('#C8A87E'),
+      transparent: true,
+      opacity: spec.opacity,
+      side: THREE.DoubleSide,
+      depthWrite: false,
+      depthTest: false,
+      blending: THREE.AdditiveBlending,
+    });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.set(0, -0.15, spec.z);
+    mesh.rotation.set(spec.tiltX, spec.tiltY, 0);
+    mesh.renderOrder = -2;
+    bg3dScene.add(mesh);
+    return { mesh, geo, mat, spec };
+  });
+
+  const PARTICLE_COUNT = 1400;
   const pPos = new Float32Array(PARTICLE_COUNT * 3);
   const pScales = new Float32Array(PARTICLE_COUNT);
   const pPhases = new Float32Array(PARTICLE_COUNT);
@@ -505,10 +568,10 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     const r2 = s2 - Math.floor(s2);
     const r3 = s3 - Math.floor(s3);
     const isFg = i >= PARTICLE_COUNT * 0.9;
-    pPos[i * 3] = (r1 - 0.5) * 20.0;
-    pPos[i * 3 + 1] = (r2 - 0.5) * 12.0;
-    pPos[i * 3 + 2] = isFg ? -0.5 + r3 * 2.5 : -11.5 + r3 * 10.5;
-    pScales[i] = isFg ? 1.5 + (i % 5) * 0.35 : 0.42 + (i % 7) * 0.2;
+    pPos[i * 3] = (r1 - 0.5) * 22.0;
+    pPos[i * 3 + 1] = (r2 - 0.5) * 12.5;
+    pPos[i * 3 + 2] = isFg ? -0.6 + r3 * 2.8 : -12.0 + r3 * 11.2;
+    pScales[i] = isFg ? 1.55 + (i % 5) * 0.35 : 0.45 + (i % 7) * 0.2;
     pPhases[i] = r1 * Math.PI * 2;
     pDepth[i] = isFg ? 0.9 + r3 * 0.2 : 0.25 + r3 * 0.6;
   }
@@ -523,7 +586,7 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     uScrollVelocity: { value: 0 },
     uPointerWorld: { value: new THREE.Vector2(0, 0) },
     uDpr: { value: dpr },
-    uParticleColor: { value: new THREE.Color('#e6c38a') },
+    uParticleColor: { value: new THREE.Color('#DCC8B0') },
   };
   const bokehMat = new THREE.ShaderMaterial({
     vertexShader: BOKEH_VERT,
@@ -538,7 +601,7 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
   bokehPoints.renderOrder = -1;
   bg3dScene.add(bokehPoints);
 
-  // Pass 3: DOM-Synced Silk Gallery Plates (Chamber 03)
+  // Pass 3: DOM-Synced Media Planes
   const mediaScene = new THREE.Scene();
   const orthoCam = new THREE.OrthographicCamera(
     -window.innerWidth / 2,
@@ -550,18 +613,26 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
   );
   orthoCam.position.z = 50;
 
-  const sharedGeo = new THREE.PlaneGeometry(1, 1, 24, 24);
+  const sharedGeo = new THREE.PlaneGeometry(1, 1, 28, 28);
   const texLoader = new THREE.TextureLoader();
   const planes = [];
   const cleanups = [];
   const runwayMap = new Map();
-  document.querySelectorAll('.l3-chamber-runway').forEach((rw) => runwayMap.set(rw, { docTop: 0, height: 0 }));
+  document.querySelectorAll('.chapter-runway').forEach((rw) => runwayMap.set(rw, { docTop: 0, height: 0 }));
 
-  document.querySelectorAll('[data-l3-webgl-img]').forEach((el) => {
+  document.querySelectorAll('[data-webgl-img]').forEach((el) => {
     const src = el.getAttribute('src');
     if (!src) return;
-    const frameEl = el.closest('.l3-orb-media') || el.parentElement;
-    const runwayEl = el.closest('.l3-chamber-runway');
+    const kind = el.dataset.webglImg || 'default';
+    const isHero = kind === 'hero';
+    const isStory = kind === 'story';
+    const isHorizontal = kind === 'gallery';
+    const isParallax = kind === 'parallax';
+    const parallaxIdx = isParallax ? Number(el.dataset.parallaxIdx || 0) : -1;
+
+    const frameEl =
+      el.closest('.hero-curtain-shell, .story-bg-frame, .h-card-media-box, .parallax-media-wrap') || el.parentElement;
+    const runwayEl = el.closest('.chapter-runway');
 
     const uniforms = {
       uTexture: { value: new THREE.Texture() },
@@ -570,11 +641,13 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
       uHoverUv: { value: new THREE.Vector2(0.5, 0.5) },
       uTime: { value: 0 },
       uOpacity: { value: 0 },
-      uZoom: { value: 1.1 },
+      uZoom: { value: isHero ? 1.24 : isStory ? 1.06 : isHorizontal ? 1.18 : 1.14 },
       uPan: { value: new THREE.Vector2(0, 0) },
       uPlaneSize: { value: new THREE.Vector2(1, 1) },
       uTexAspect: { value: 1.0 },
-      uRadiusPx: { value: 14 },
+      uRadiusPx: { value: isHorizontal || isParallax ? 14 : 0 },
+      uEdgeBlend: { value: isHero || isStory ? 1.0 : 0.0 },
+      uClipInset: { value: new THREE.Vector4(0, 0, 0, 0) },
     };
 
     const mat = new THREE.ShaderMaterial({
@@ -586,24 +659,31 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
       depthTest: false,
     });
     const mesh = new THREE.Mesh(sharedGeo, mat);
+    mesh.renderOrder = isHero ? 2 : isStory ? 3 : isHorizontal ? 4 : 5;
     mediaScene.add(mesh);
 
     const rec = {
       el,
       frameEl,
       runwayEl,
+      isHero,
+      isStory,
+      isHorizontal,
+      isParallax,
+      parallaxIdx,
       mesh,
       mat,
       uniforms,
       inViewport: true,
       ready: false,
+      baseLeft: 0,
       docTop: 0,
       stageLeft: 0,
       stageTop: 0,
       maxTravel: 0,
       width: 0,
       height: 0,
-      chapterAlpha: 0,
+      chapterAlpha: isHero ? 1 : 0,
       targetHover: 0,
     };
 
@@ -621,10 +701,11 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
       el.style.opacity = '0';
     });
 
-    if (frameEl) {
+    const hoverTarget = el.closest('[data-webgl-hover]') || frameEl;
+    if (hoverTarget) {
       let cachedBox = null;
       const onEnter = () => {
-        cachedBox = frameEl.getBoundingClientRect();
+        cachedBox = hoverTarget.getBoundingClientRect();
         rec.targetHover = 1;
       };
       const onMove = (e) => {
@@ -638,13 +719,13 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
         cachedBox = null;
         rec.targetHover = 0;
       };
-      frameEl.addEventListener('mouseenter', onEnter);
-      frameEl.addEventListener('pointermove', onMove, { passive: true });
-      frameEl.addEventListener('mouseleave', onLeave);
+      hoverTarget.addEventListener('mouseenter', onEnter);
+      hoverTarget.addEventListener('pointermove', onMove, { passive: true });
+      hoverTarget.addEventListener('mouseleave', onLeave);
       cleanups.push(() => {
-        frameEl.removeEventListener('mouseenter', onEnter);
-        frameEl.removeEventListener('pointermove', onMove);
-        frameEl.removeEventListener('mouseleave', onLeave);
+        hoverTarget.removeEventListener('mouseenter', onEnter);
+        hoverTarget.removeEventListener('pointermove', onMove);
+        hoverTarget.removeEventListener('mouseleave', onLeave);
       });
     }
 
@@ -657,13 +738,12 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     planes.push(rec);
   });
 
-  // Pass 4: Post Processing
+  // Pass 4: Post-Processing Composite Scene
   const postUniforms = {
     uSceneTex: { value: sceneRT.texture },
     uFluidTex: { value: fluidB.texture },
     uTexel: { value: new THREE.Vector2(1 / Math.max(1, window.innerWidth), 1 / Math.max(1, window.innerHeight)) },
-    uBaseColor: { value: new THREE.Color('#050507') },
-    uRimColor: { value: new THREE.Color('#e6c38a') },
+    uRimColor: { value: new THREE.Color(chapterRim) },
     uScrollVelocity: { value: 0 },
     uShockwave: { value: 0 },
     uTime: { value: 0 },
@@ -685,6 +765,8 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
   };
 
   const measurePlanes = () => {
+    const sy = window.scrollY;
+    const sx = window.scrollX;
     const vh = window.innerHeight;
     runwayMap.forEach((m, rw) => {
       m.docTop = rw.offsetTop;
@@ -696,12 +778,17 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
       p.uniforms.uPlaneSize.value.set(Math.max(1, p.width), Math.max(1, p.height));
       if (p.runwayEl) {
         const rm = runwayMap.get(p.runwayEl);
-        const stageEl = p.frameEl.closest('.l3-chamber-stage');
+        const stageEl = p.frameEl.closest('.sticky-stage');
         const off = offsetWithin(p.frameEl, stageEl);
         p.stageLeft = off.left;
         p.stageTop = off.top;
         p.docTop = rm ? rm.docTop : 0;
         p.maxTravel = rm ? Math.max(0, rm.height - vh) : 0;
+      } else {
+        const r = p.frameEl.getBoundingClientRect();
+        const extraY = p.isParallax && getParallaxY ? getParallaxY(p.parallaxIdx) : 0;
+        p.baseLeft = r.left + sx;
+        p.docTop = r.top + sy - extraY;
       }
     });
   };
@@ -743,13 +830,23 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     ro.disconnect();
   });
 
-  const mouse = { tx: 0.5, ty: 0.5, cx: 0.5, cy: 0.5, prevCx: 0.5, prevCy: 0.5, shockwave: 0 };
+  const mouse = { tx: 0.5, ty: 0.5, cx: 0.5, cy: 0.5, prevCx: 0.5, prevCy: 0.5, wakeSeed: 0.35, shockwave: 0 };
   const onPM = (e) => {
     mouse.tx = e.clientX / Math.max(1, window.innerWidth);
     mouse.ty = 1 - e.clientY / Math.max(1, window.innerHeight);
+    mouse.wakeSeed = 1.0;
   };
   window.addEventListener('pointermove', onPM, { passive: true });
   cleanups.push(() => window.removeEventListener('pointermove', onPM));
+
+  const onPD = (e) => {
+    if (e.target.closest('button, a, select, input, [data-lot-inspect]')) return;
+    mouse.tx = e.clientX / Math.max(1, window.innerWidth);
+    mouse.ty = 1 - e.clientY / Math.max(1, window.innerHeight);
+    mouse.shockwave = Math.max(mouse.shockwave, 0.85);
+  };
+  window.addEventListener('pointerdown', onPD, { passive: true });
+  cleanups.push(() => window.removeEventListener('pointerdown', onPD));
 
   let tabHidden = document.hidden;
   const onVis = () => (tabHidden = document.hidden);
@@ -757,31 +854,43 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
   cleanups.push(() => document.removeEventListener('visibilitychange', onVis));
 
   let smoothVel = 0;
-  let lastY = window.scrollY;
+  let lastNativeY = window.scrollY;
   let active = true;
   const t0 = performance.now();
+
+  const applyColors = () => {
+    targetBase.set(moodTint ? moodTint.base : chapterBase);
+    targetCrest.set(moodTint ? moodTint.crest : chapterCrest);
+    targetRim.set(moodTint ? moodTint.rim : chapterRim);
+  };
 
   const tick = () => {
     if (!active || tabHidden) return;
     const elapsed = (performance.now() - t0) * 0.001;
     const sy = lenis ? lenis.scroll : window.scrollY;
-    const deltaY = sy - lastY;
-    lastY = sy;
+    const nativeDelta = sy - lastNativeY;
+    lastNativeY = sy;
 
-    const rawVel = gsap.utils.clamp(-1, 1, (lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : deltaY) / 14);
+    const rawVel = gsap.utils.clamp(
+      -1,
+      1,
+      (lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : nativeDelta) / 14
+    );
     smoothVel += (rawVel - smoothVel) * 0.1;
     mouse.prevCx = mouse.cx;
     mouse.prevCy = mouse.cy;
     mouse.cx += (mouse.tx - mouse.cx) * 0.14;
     mouse.cy += (mouse.ty - mouse.cy) * 0.14;
+    const dx = mouse.cx - mouse.prevCx;
+    const dy = mouse.cy - mouse.prevCy;
     mouse.shockwave *= 0.91;
 
-    // Pass 1: Fluid
+    // Pass 1: Fluid ping-pong step
     fluidUniforms.uPrev.value = fluidA.texture;
     fluidUniforms.uPointer.value.set(mouse.cx, mouse.cy);
     fluidUniforms.uPointerDelta.value.set(
-      mouse.cx - mouse.prevCx + Math.sin(elapsed * 1.4) * 0.0004,
-      mouse.cy - mouse.prevCy + Math.cos(elapsed * 1.2) * 0.0004
+      dx + Math.sin(elapsed * 1.3) * 0.0005 * mouse.wakeSeed,
+      dy + Math.cos(elapsed * 1.1) * 0.0005 * mouse.wakeSeed
     );
     fluidUniforms.uTime.value = elapsed;
     fluidUniforms.uScrollVelocity.value = smoothVel;
@@ -789,48 +898,50 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
     renderer.setRenderTarget(fluidB);
     renderer.render(fluidScene, fluidCam);
 
+    // Swap fluidA / fluidB
     const tmp = fluidA;
     fluidA = fluidB;
     fluidB = tmp;
+    landscapeUniforms.uFluidTex.value = fluidA.texture;
     postUniforms.uFluidTex.value = fluidA.texture;
 
-    // Sculpture & Rings
-    currentTwist += (targetTwist - currentTwist) * 0.06;
-    sculptUniforms.uTime.value = elapsed;
-    sculptUniforms.uTwist.value = currentTwist;
-    sculptUniforms.uScrollVelocity.value = smoothVel;
-    sculptUniforms.uShockwave.value = mouse.shockwave;
-    sculptUniforms.uBaseColor.value.lerp(targetBase, 0.06);
-    sculptUniforms.uCrestColor.value.lerp(targetCrest, 0.06);
-    sculptUniforms.uRimColor.value.lerp(targetRim, 0.06);
-    ringMat.color.lerp(targetRim, 0.06);
-
-    const docProg = getDocProgress ? getDocProgress() : 0;
-    sculptGroup.rotation.y = elapsed * 0.18 + docProg * Math.PI * 1.6 + (mouse.cx - 0.5) * 0.85;
-    sculptGroup.rotation.x = Math.sin(elapsed * 0.3) * 0.18 + (mouse.cy - 0.5) * 0.55;
-    outerRing.rotation.z = elapsed * 0.12;
-    outerRing2.rotation.z = -elapsed * 0.08;
+    // Update 3D uniforms & colors
+    landscapeUniforms.uBaseColor.value.lerp(targetBase, 0.065);
+    landscapeUniforms.uCrestColor.value.lerp(targetCrest, 0.065);
+    landscapeUniforms.uRimColor.value.lerp(targetRim, 0.065);
+    landscapeUniforms.uTime.value = elapsed;
+    landscapeUniforms.uScrollVelocity.value = smoothVel;
 
     rays.forEach((r) => {
       r.uniforms.uTime.value = elapsed;
       r.uniforms.uScrollVelocity.value = smoothVel;
       r.uniforms.uMouse.value.set(mouse.cx, mouse.cy);
-      r.uniforms.uRayColor.value.lerp(targetRim, 0.06);
+      r.uniforms.uRayColor.value.lerp(targetRim, 0.065);
     });
 
     bokehUniforms.uTime.value = elapsed;
     bokehUniforms.uScrollVelocity.value = smoothVel;
     bokehUniforms.uPointerWorld.value.set((mouse.cx - 0.5) * 14.0, (mouse.cy - 0.5) * 8.0);
-    bokehUniforms.uParticleColor.value.lerp(targetRim, 0.06);
+    bokehUniforms.uParticleColor.value.lerp(targetRim, 0.065);
 
-    sampleFlight(docProg, camTarget, lookTarget);
-    camTarget.x += (mouse.cx - 0.5) * 0.65;
-    camTarget.y += (mouse.cy - 0.5) * 0.42;
+    const docProg = getDocProgress ? getDocProgress() : 0;
+    const haloPulse = 1 + mouse.shockwave * 0.09;
+    haloRings.forEach((hr, idx) => {
+      hr.mat.color.lerp(targetRim, 0.065);
+      hr.mesh.rotation.z = elapsed * hr.spec.speed + docProg * (idx % 2 === 0 ? 1.4 : -1.1);
+      hr.mesh.rotation.x = hr.spec.tiltX + (mouse.cy - 0.5) * 0.35;
+      hr.mesh.rotation.y = hr.spec.tiltY + (mouse.cx - 0.5) * 0.45;
+      hr.mesh.scale.setScalar(haloPulse);
+    });
+
+    sampleCameraSpline(docProg, splineTarget);
+    camTarget.x = splineTarget.x + (mouse.cx - 0.5) * 0.72;
+    camTarget.y = splineTarget.y + (mouse.cy - 0.5) * 0.45;
+    camTarget.z = splineTarget.z;
     perspCam.position.lerp(camTarget, 0.065);
-    curLook.lerp(lookTarget, 0.065);
-    perspCam.lookAt(curLook);
+    perspCam.lookAt((mouse.cx - 0.5) * 0.45, -0.25 + (mouse.cy - 0.5) * 0.2, -4.5);
 
-    // Media planes inside Chamber 03
+    // Update visible DOM-synced media planes
     const w = window.innerWidth;
     const h = window.innerHeight;
     const hState = getHorizontalState ? getHorizontalState() : null;
@@ -841,12 +952,27 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
         p.mesh.visible = false;
         continue;
       }
-      const rel = sy - p.docTop;
-      const stickyShift = rel < 0 ? -rel : rel > p.maxTravel ? p.maxTravel - rel : 0;
-      const vpLeft = p.stageLeft + (hState ? hState.currentX || 0 : 0);
-      const vpTop = p.stageTop + stickyShift;
 
-      if (p.chapterAlpha <= 0.005 || vpLeft + p.width < -140 || vpLeft > w + 140 || vpTop + p.height < -140 || vpTop > h + 140) {
+      let vpLeft = p.baseLeft;
+      let vpTop = 0;
+      if (p.runwayEl) {
+        const rel = sy - p.docTop;
+        const stickyShift = rel < 0 ? -rel : rel > p.maxTravel ? p.maxTravel - rel : 0;
+        vpLeft = p.stageLeft + (p.isHorizontal && hState ? hState.currentX || 0 : 0);
+        vpTop = p.stageTop + stickyShift;
+      } else {
+        const extraY = p.isParallax && getParallaxY ? getParallaxY(p.parallaxIdx) : 0;
+        vpTop = p.docTop - sy + extraY;
+      }
+
+      const stageOpacity = p.runwayEl ? p.chapterAlpha : 1.0;
+      if (
+        stageOpacity <= 0.005 ||
+        vpLeft + p.width < -140 ||
+        vpLeft > w + 140 ||
+        vpTop + p.height < -140 ||
+        vpTop > h + 140
+      ) {
         p.mesh.visible = false;
         continue;
       }
@@ -855,19 +981,21 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
       p.mesh.scale.set(p.width, p.height, 1);
       p.mesh.position.x = vpLeft + p.width / 2 - w / 2;
       p.mesh.position.y = -(vpTop + p.height / 2 - h / 2);
-      p.uniforms.uOpacity.value = p.chapterAlpha;
+
+      p.uniforms.uOpacity.value = stageOpacity;
       p.uniforms.uTime.value = elapsed;
       p.uniforms.uScrollVelocity.value = smoothVel;
       p.uniforms.uHover.value += (p.targetHover - p.uniforms.uHover.value) * 0.12;
     }
 
+    // Pass 2 + Pass 3: Render 3D world + media planes into sceneRT
     renderer.setRenderTarget(sceneRT);
     renderer.clearColor();
     renderer.render(bg3dScene, perspCam);
     renderer.render(mediaScene, orthoCam);
 
-    postUniforms.uBaseColor.value.lerp(targetBase, 0.06);
-    postUniforms.uRimColor.value.lerp(targetRim, 0.06);
+    // Pass 4: Post-Processing composite to canvas
+    postUniforms.uRimColor.value.lerp(targetRim, 0.065);
     postUniforms.uScrollVelocity.value = smoothVel;
     postUniforms.uShockwave.value = mouse.shockwave;
     postUniforms.uTime.value = elapsed;
@@ -880,31 +1008,54 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
 
   return {
     measure: measurePlanes,
-    triggerShockwave: () => (mouse.shockwave = 1.0),
-    setChamberAlpha: (runwayEl, alpha) => {
+    triggerShockwave: () => {
+      mouse.shockwave = 1.0;
+    },
+    setHeroUniforms: ({ zoom, clipInset, radiusPx }) => {
+      const hp = planes.find((p) => p.isHero);
+      if (!hp) return;
+      if (typeof zoom === 'number') hp.uniforms.uZoom.value = zoom;
+      if (clipInset) hp.uniforms.uClipInset.value.set(clipInset[0], clipInset[1], clipInset[2], clipInset[3]);
+      if (typeof radiusPx === 'number') hp.uniforms.uRadiusPx.value = radiusPx;
+    },
+    setStoryUniforms: ({ zoom, panY }) => {
+      const sp = planes.find((p) => p.isStory);
+      if (!sp) return;
+      if (typeof zoom === 'number') sp.uniforms.uZoom.value = zoom;
+      if (typeof panY === 'number') sp.uniforms.uPan.value.y = panY;
+    },
+    setHorizontalCardPan: (idx, panX) => {
+      const hp = planes.filter((p) => p.isHorizontal);
+      if (hp[idx]) hp[idx].uniforms.uPan.value.x = panX;
+    },
+    setParallaxPan: (idx, panY) => {
+      const pp = planes.find((p) => p.isParallax && p.parallaxIdx === idx);
+      if (pp) pp.uniforms.uPan.value.y = panY;
+    },
+    setRunwayAlpha: (runwayEl, alpha) => {
       planes.forEach((p) => {
         if (p.runwayEl === runwayEl) p.chapterAlpha = alpha;
       });
     },
-    setHorizontalCardPan: (idx, panX) => {
-      if (planes[idx]) planes[idx].uniforms.uPan.value.x = panX;
+    setThemeColors: (hexBase, hexCrest, hexRim = '#C8A87E') => {
+      chapterBase = hexBase;
+      chapterCrest = hexCrest;
+      chapterRim = hexRim;
+      applyColors();
     },
     setOriginMood: (mood) => {
-      if (!mood) return;
-      targetBase.set(mood.base);
-      targetCrest.set(mood.crest);
-      targetRim.set(mood.rim);
-      if (typeof mood.twist === 'number') targetTwist = mood.twist;
-      mouse.shockwave = 0.85;
+      moodTint = mood || null;
+      applyColors();
+      mouse.shockwave = Math.max(mouse.shockwave, 0.72);
     },
     getStats: () => ({
       tier: 3,
-      architecture: '3d-sculpture-spatial-universe',
       hasContext: Boolean(renderer.getContext()),
       dpr: renderer.getPixelRatio(),
-      fluidSimReady: Boolean(fluidA && fluidB),
+      fluidSimReady: Boolean(fluidA && fluidB && fluidUniforms),
       postProcessingReady: Boolean(sceneRT && postScene),
-      sculptureReady: Boolean(sculptMesh && sculptGeo.attributes.position.count > 2000),
+      landscapeReady: Boolean(landscapeMesh && landscapeGeo.attributes.position.count >= 65 * 65),
+      ringHaloCount: haloRings.length,
       godRayCount: rays.length,
       particleCount: PARTICLE_COUNT,
       camPos: [
@@ -912,10 +1063,12 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
         Number(perspCam.position.y.toFixed(3)),
         Number(perspCam.position.z.toFixed(3)),
       ],
+      planeCount: planes.length,
+      visiblePlanes: planes.filter((p) => p.mesh.visible).length,
       activeColors: [
-        `#${targetBase.getHexString()}`,
-        `#${sculptUniforms.uCrestColor.value.getHexString()}`,
-        `#${sculptUniforms.uRimColor.value.getHexString()}`,
+        `#${landscapeUniforms.uBaseColor.value.getHexString()}`,
+        `#${landscapeUniforms.uCrestColor.value.getHexString()}`,
+        `#${landscapeUniforms.uRimColor.value.getHexString()}`,
       ],
     }),
     destroy: () => {
@@ -928,15 +1081,15 @@ export function initSpatialUniverseWebGL({ canvas, lenis, getHorizontalState, ge
         p.mat.dispose();
       });
       rays.forEach((r) => r.mat.dispose());
+      haloRings.forEach((hr) => {
+        hr.geo.dispose();
+        hr.mat.dispose();
+      });
       rayGeo.dispose();
       quadGeo.dispose();
       sharedGeo.dispose();
-      sculptGeo.dispose();
-      sculptMat.dispose();
-      ringGeo.dispose();
-      ringMat.dispose();
-      ringGeo2.dispose();
-      ringMat2.dispose();
+      landscapeGeo.dispose();
+      landscapeMat.dispose();
       bokehGeo.dispose();
       bokehMat.dispose();
       fluidMat.dispose();

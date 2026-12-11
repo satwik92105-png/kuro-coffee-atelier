@@ -1,59 +1,56 @@
 import { initMotionCore, wireCommonUI } from '../shared/motion-core.js';
-import { mountLevel3Studio } from './choreography3d.js';
+import { mountLevel3Universe } from './choreography3d.js';
 
-let motionEnabled = true;
 let core = initMotionCore({ enabled: true });
 
-const loadLevel3WebGL = (opts) => import('./spatial-webgl.js').then((m) => m.initSpatial3DWebGL(opts));
+const loadLevel2WebGL = (opts) => import('./spatial-webgl.js').then((m) => m.initSpatialUniverseWebGL(opts));
 
-let studio = mountLevel3Studio(document.body, {
+let universe = mountLevel3Universe(document.body, {
   lenis: core.lenis,
   enabled: true,
   skipPreloader: false,
-  loadWebGL: loadLevel3WebGL,
+  loadWebGL: loadLevel2WebGL,
 });
 
 wireCommonUI({
   getLenis: () => core.lenis,
-  wrapTransition: (fn) => studio.runLiquidTransition?.(fn),
+  wrapTransition: (fn) => universe.runLiquidTransition?.(fn),
   onToggleMotion: (next) => {
-    motionEnabled = next;
-    studio.unmount?.();
+    universe.unmount?.();
     core.destroy();
     core = initMotionCore({ enabled: next });
-    studio = mountLevel3Studio(document.body, {
+    universe = mountLevel3Universe(document.body, {
       lenis: core.lenis,
       enabled: next,
       skipPreloader: true,
-      loadWebGL: loadLevel3WebGL,
+      loadWebGL: loadLevel2WebGL,
     });
   },
-  onFilterRefresh: () => studio.refresh?.(),
+  onFilterRefresh: () => universe.refresh?.(),
 });
 
-document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
-  anchor.addEventListener('click', (e) => {
-    const id = anchor.getAttribute('href');
-    if (!id || id === '#') return;
-    const ch = Number(anchor.dataset.jumpChapter || 0);
-    const y = ch && studio.getJumpTarget ? studio.getJumpTarget(ch) : null;
-    if (core.lenis && typeof y === 'number') {
-      e.preventDefault();
-      core.lenis.scrollTo(y, { duration: 1.25 });
-      return;
-    }
-    const el = document.querySelector(id);
-    if (el && core.lenis) {
-      e.preventDefault();
-      core.lenis.scrollTo(el, { offset: -20 });
-    }
+// Wire Level 2 filter chips cleanly alongside shared ledger
+const chips = document.querySelectorAll('.l3-chip');
+const cards = document.querySelectorAll('#menu-cards-grid .l3-specimen-card');
+chips.forEach((chip) => {
+  chip.addEventListener('click', () => {
+    const f = chip.dataset.filter;
+    chips.forEach((c) => {
+      const act = c === chip;
+      c.classList.toggle('is-active', act);
+      c.setAttribute('aria-selected', String(act));
+    });
+    cards.forEach((card) => {
+      card.hidden = !(f === 'all' || card.dataset.category === f);
+    });
+    universe.refresh?.();
   });
 });
 
 window.__kuroTier = {
   tier: 2,
-  getStats: () => ({ tier: 2, ...(studio.getStats?.() || {}) }),
-  getWebGLStats: () => studio.getStats?.()?.webgl || null,
-  setOriginMood: (id) => studio.setOriginMood?.(id),
-  triggerDragImpulse: (px) => studio.triggerDragImpulse?.(px),
+  getStats: () => ({ tier: 2, ...(universe.getStats?.() || {}) }),
+  getWebGLStats: () => universe.getStats?.()?.webgl || null,
+  setOriginMood: (id) => universe.setOriginMood?.(id),
+  triggerDragImpulse: (px) => universe.triggerDragImpulse?.(px),
 };

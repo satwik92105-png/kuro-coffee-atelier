@@ -1,104 +1,237 @@
 import gsap from 'gsap';
-import { createViewportGuard } from '../shared/motion-core.js';
-import { restoreSplitText, splitText3D, splitWordsOnly } from '../shared/text-splitter.js';
-import { initCursorHUD } from '../level2/cursor-hud.js';
-
-const CHAPTERS = [
-  { id: 1, title: 'EXTRACTION', hexA: '#0A0908', hexB: '#382314', hexRim: '#C8A87E' },
-  { id: 2, title: 'THE STORY', hexA: '#0E0B09', hexB: '#332114', hexRim: '#DCC8B0' },
-  { id: 3, title: 'CHRONICLE', hexA: '#120E0B', hexB: '#3D2716', hexRim: '#E2C49A' },
-  { id: 4, title: 'ATELIER MENU', hexA: '#0B0908', hexB: '#2A1D13', hexRim: '#C8A87E' },
-  { id: 5, title: 'TASTING ROOM', hexA: '#080706', hexB: '#312014', hexRim: '#DCC8B0' },
-];
 
 export const ORIGIN_MOODS = {
   ethiopia: {
     id: 'ethiopia',
-    label: 'GUJI URAGA · 2,150M',
-    accent: '#C8A87E',
-    glow: 'rgba(200, 168, 126, 0.24)',
+    gold: '#e6c38a',
+    glow: 'rgba(230, 195, 138, 0.25)',
     temp: '93.0°C',
-    altitude: '2,150m',
+    alt: '2,150m',
     process: 'Washed Heirloom',
-    base: '#0A0908',
-    crest: '#3D2514',
-    rim: '#C8A87E',
-    curve: 'M0,76 C55,74 88,28 145,22 C205,16 250,48 320,30',
+    base: '#050507',
+    crest: '#2c1d15',
+    rim: '#e6c38a',
+    twist: 0.25,
+    curve: 'M0,74 C55,70 95,24 150,18 C210,12 260,44 320,26',
   },
   colombia: {
     id: 'colombia',
-    label: 'HUILA PINK BOURBON · 1,880M',
-    accent: '#D97E54',
-    glow: 'rgba(217, 126, 84, 0.25)',
+    gold: '#e5865d',
+    glow: 'rgba(229, 134, 93, 0.26)',
     temp: '91.5°C',
-    altitude: '1,880m',
+    alt: '1,880m',
     process: 'Thermal Shock',
-    base: '#0D0707',
-    crest: '#461C14',
-    rim: '#E0875C',
-    curve: 'M0,78 C55,66 95,40 150,18 C210,10 265,24 320,16',
+    base: '#090506',
+    crest: '#3e1812',
+    rim: '#e5865d',
+    twist: 0.65,
+    curve: 'M0,76 C55,62 100,34 155,16 C215,10 265,24 320,16',
   },
   geisha: {
     id: 'geisha',
-    label: 'BOQUETE GEISHA · 1,950M',
-    accent: '#9EC5A8',
-    glow: 'rgba(158, 197, 168, 0.22)',
+    gold: '#9cd1ac',
+    glow: 'rgba(156, 209, 172, 0.24)',
     temp: '92.0°C',
-    altitude: '1,950m',
+    alt: '1,950m',
     process: 'Slow Natural',
-    base: '#070B09',
+    base: '#050907',
     crest: '#153428',
-    rim: '#A6D4B2',
-    curve: 'M0,74 C50,52 98,16 155,14 C215,12 260,34 320,24',
+    rim: '#9cd1ac',
+    twist: 0.45,
+    curve: 'M0,70 C50,48 98,14 155,14 C215,14 260,30 320,22',
   },
 };
 
-const LOT_PROFILES = {
-  'Guji Uraga Washed': { origin: 'Ethiopia · 2,150m', temp: '93.0°C', ratio: '1 : 16', duration: '2m 55s', curve: ORIGIN_MOODS.ethiopia.curve, notes: 'Bergamot zest, white nectarine & jasmine floral finish.' },
-  'Chiriquí Geisha Natural': { origin: 'Panama · 1,950m', temp: '91.5°C', ratio: '1 : 15.5', duration: '2m 45s', curve: ORIGIN_MOODS.geisha.curve, notes: 'Honeysuckle nectar, blood orange oil & lingering cacao nib.' },
-  'Golden Crema Ristretto': { origin: 'Colombia · 1,880m', temp: '93.5°C', ratio: '1 : 1.9', duration: '31s', curve: ORIGIN_MOODS.colombia.curve, notes: 'Caramelized cane sugar, dark fig & velvety cacao crema.' },
-  'Botanical Quinine Tonic': { origin: 'Kenya · 1,900m', temp: '4.0°C', ratio: 'Double Espresso', duration: '28s', curve: ORIGIN_MOODS.geisha.curve, notes: 'Crisp blackcurrant lift paired with artisanal cinchona tonic.' },
-  'Smoked Cardamom Brioche': { origin: 'Deck Oven · Morning', temp: '205°C', ratio: '48h Cultured', duration: '18m', curve: ORIGIN_MOODS.ethiopia.curve, notes: 'Toasted green cardamom pod infused into cultured brown butter.' },
-  'Tahitian Vanilla Canelé': { origin: 'Copper Mold · 18/day', temp: '240°C', ratio: 'Espresso Leaf', duration: '52m', curve: ORIGIN_MOODS.colombia.curve, notes: 'Caramelized beeswax crust around silky warm custard center.' },
+const SPECIMENS = {
+  'Guji Uraga Washed': { origin: 'Ethiopia · 2,150m', temp: '93.0°C', ratio: '1 : 16', dur: '2m 55s', curve: ORIGIN_MOODS.ethiopia.curve, notes: 'Bergamot peel, white peach & jasmine crystalline sweetness.' },
+  'Chiriquí Geisha Natural': { origin: 'Panama · 1,950m', temp: '91.5°C', ratio: '1 : 15.5', dur: '2m 45s', curve: ORIGIN_MOODS.geisha.curve, notes: 'Honeysuckle nectar, blood orange oil & silky cacao finish.' },
+  'Golden Crema Ristretto': { origin: 'Colombia · 1,880m', temp: '93.5°C', ratio: '1 : 1.9', dur: '31s', curve: ORIGIN_MOODS.colombia.curve, notes: 'Caramelized cane sugar, dark fig & velvety cacao crema.' },
+  'Botanical Quinine Tonic': { origin: 'Kenya · 1,900m', temp: '4.0°C', ratio: 'Double Espresso', dur: '28s', curve: ORIGIN_MOODS.geisha.curve, notes: 'Washed Kenyan double over hand-chiseled ice & bark tonic.' },
+  'Smoked Cardamom Brioche': { origin: 'Deck Oven · Morning', temp: '205°C', ratio: '48h Cultured', dur: '18m', curve: ORIGIN_MOODS.ethiopia.curve, notes: 'Toasted green cardamom infused into cultured brown butter.' },
+  'Tahitian Vanilla Canelé': { origin: 'Copper Mold · 18/day', temp: '240°C', ratio: 'Espresso Leaf', dur: '52m', curve: ORIGIN_MOODS.colombia.curve, notes: 'Caramelized beeswax crust around warm espresso custard.' },
 };
 
-export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPreloader = false, loadWebGL }) {
-  const cleanups = [];
-  const splitEls = [...rootEl.querySelectorAll('[data-split-3d]')];
-  const storyCopyEl = rootEl.querySelector('[data-story-copy]');
+function initSpatialCursor(lenis) {
+  const mm = gsap.matchMedia();
+  mm.add('(hover: hover) and (pointer: fine)', () => {
+    const dot = document.querySelector('.l3-cursor-dot');
+    const orb = document.querySelector('.l3-cursor-orb');
+    const ring = document.querySelector('.l3-orb-progress');
+    const label = document.querySelector('.l3-cursor-label');
+    const portal = document.querySelector('.l3-cursor-portal');
+    const portalImg = document.querySelector('.l3-portal-img');
+    if (!dot || !orb || !ring || !label) return;
 
+    document.body.classList.add('l3-cursor-active');
+    const CIRC = 138.23;
+    const cleanups = [];
+    const rootStyle = document.documentElement.style;
+
+    const st = {
+      tx: window.innerWidth / 2,
+      ty: window.innerHeight / 2,
+      cx: window.innerWidth / 2,
+      cy: window.innerHeight / 2,
+      px: window.innerWidth / 2,
+      py: window.innerHeight / 2,
+      angle: 0,
+      stretch: 1,
+      hoverMode: null,
+      pointerMoved: false,
+      portalVisible: false,
+      lastProg: -1,
+      isScrolling: false,
+      sTimer: null,
+      lastY: window.scrollY,
+    };
+
+    const onMove = (e) => {
+      st.pointerMoved = true;
+      st.tx = e.clientX;
+      st.ty = e.clientY;
+      gsap.set(dot, { x: st.tx, y: st.ty, xPercent: -50, yPercent: -50, opacity: 1, force3D: true });
+      gsap.to(orb, { opacity: 1, duration: 0.2, overwrite: 'auto' });
+    };
+    window.addEventListener('pointermove', onMove, { passive: true });
+    cleanups.push(() => window.removeEventListener('pointermove', onMove));
+
+    const map = { explore: 'ORBIT', drag: 'DRAG', taste: 'INSPECT', view: 'WARP', magnetic: '' };
+    const setMode = (mode) => {
+      st.hoverMode = mode;
+      orb.classList.toggle('is-badge', Boolean(mode && mode !== 'magnetic'));
+      label.textContent = mode ? (map[mode] ?? mode.toUpperCase()) : '';
+      dot.style.opacity = mode && mode !== 'magnetic' ? '0' : st.pointerMoved ? '1' : '0';
+    };
+
+    document.querySelectorAll('[data-cursor]').forEach((n) => {
+      const m = n.dataset.cursor;
+      const enter = () => setMode(m);
+      const leave = () => setMode(null);
+      n.addEventListener('mouseenter', enter);
+      n.addEventListener('mouseleave', leave);
+      cleanups.push(() => {
+        n.removeEventListener('mouseenter', enter);
+        n.removeEventListener('mouseleave', leave);
+      });
+    });
+
+    if (portal && portalImg) {
+      document.querySelectorAll('[data-cursor-img]').forEach((n) => {
+        const enter = () => {
+          const src = n.getAttribute('data-cursor-img');
+          if (src && portalImg.getAttribute('src') !== src) portalImg.setAttribute('src', src);
+          st.portalVisible = true;
+          gsap.to(portal, { opacity: 0.96, scale: 1, duration: 0.32, ease: 'power3.out', overwrite: 'auto' });
+        };
+        const leave = () => {
+          st.portalVisible = false;
+          gsap.to(portal, { opacity: 0, scale: 0.86, duration: 0.24, ease: 'power2.out', overwrite: 'auto' });
+        };
+        n.addEventListener('mouseenter', enter);
+        n.addEventListener('mouseleave', leave);
+        cleanups.push(() => {
+          n.removeEventListener('mouseenter', enter);
+          n.removeEventListener('mouseleave', leave);
+        });
+      });
+    }
+
+    const tick = () => {
+      const ocx = st.cx;
+      const ocy = st.cy;
+      st.cx += (st.tx - st.cx) * 0.14;
+      st.cy += (st.ty - st.cy) * 0.14;
+      st.px += (st.tx - st.px) * 0.09;
+      st.py += (st.ty - st.py) * 0.09;
+
+      const vx = st.cx - ocx;
+      const vy = st.cy - ocy;
+      const spd = Math.hypot(vx, vy);
+      if (!st.hoverMode && spd > 0.7) st.angle = (Math.atan2(vy, vx) * 180) / Math.PI;
+      else if (st.hoverMode) st.angle += (0 - st.angle) * 0.24;
+
+      const tStretch = st.hoverMode ? 1 : 1 + gsap.utils.clamp(0, 0.26, spd * 0.014);
+      st.stretch += (tStretch - st.stretch) * 0.25;
+
+      rootStyle.setProperty('--mx', `${st.cx.toFixed(1)}px`);
+      rootStyle.setProperty('--my', `${st.cy.toFixed(1)}px`);
+
+      const sy = lenis ? lenis.scroll : window.scrollY;
+      const natD = sy - st.lastY;
+      st.lastY = sy;
+      const vel = lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : natD;
+      const maxS = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const prog = gsap.utils.clamp(0, 1, sy / maxS);
+
+      if (Math.abs(prog - st.lastProg) > 0.0002) {
+        st.lastProg = prog;
+        ring.style.strokeDashoffset = String(CIRC * (1 - prog));
+      }
+
+      if (Math.abs(vel) > 0.45) {
+        st.isScrolling = true;
+        if (!st.hoverMode) {
+          orb.classList.add('is-badge');
+          label.textContent = vel > 0 ? 'FLIGHT ↓' : 'FLIGHT ↑';
+        }
+        clearTimeout(st.sTimer);
+        st.sTimer = setTimeout(() => {
+          st.isScrolling = false;
+          if (!st.hoverMode) {
+            orb.classList.remove('is-badge');
+            label.textContent = '';
+          }
+        }, 200);
+      }
+
+      gsap.set(orb, {
+        x: st.cx,
+        y: st.cy,
+        xPercent: -50,
+        yPercent: -50,
+        rotation: st.hoverMode ? 0 : st.angle,
+        scaleX: st.stretch,
+        scaleY: st.hoverMode ? 1 : 1 / Math.sqrt(st.stretch),
+        force3D: true,
+      });
+
+      if (portal && st.portalVisible) {
+        gsap.set(portal, { x: st.px + 28, y: st.py - 135, rotation: gsap.utils.clamp(-6, 6, (st.tx - st.px) * 0.16), force3D: true });
+      }
+    };
+
+    gsap.ticker.add(tick);
+    return () => {
+      clearTimeout(st.sTimer);
+      gsap.ticker.remove(tick);
+      cleanups.forEach((f) => f());
+      document.body.classList.remove('l3-cursor-active');
+      gsap.set([dot, orb], { opacity: 0, clearProps: 'transform' });
+    };
+  });
+  return () => mm.revert();
+}
+
+export function mountLevel3Universe(rootEl, { lenis = null, enabled = true, skipPreloader = false, loadWebGL }) {
+  const cleanups = [];
   let activeOrigin = 'ethiopia';
   let dragOffset = 0;
   let dragVel = 0;
   let webgl = null;
   let unmounted = false;
+  let lastDocProg = 0;
 
   if (!enabled) {
-    splitEls.forEach(restoreSplitText);
-    if (storyCopyEl?.dataset.wordsDone === '1') {
-      storyCopyEl.textContent = storyCopyEl.dataset.originalText || storyCopyEl.textContent;
-      delete storyCopyEl.dataset.splitDone;
-      delete storyCopyEl.dataset.wordsDone;
-    }
-    const preloader = rootEl.querySelector('.liquid-preloader');
-    if (preloader) preloader.style.display = 'none';
+    const pre = rootEl.querySelector('.l3-preloader');
+    if (pre) pre.style.display = 'none';
     const canvas = document.getElementById('kuro-webgl-canvas');
     if (canvas) canvas.style.display = 'none';
-    gsap.set('.hud-chrome, [data-animate-hidden]', { autoAlpha: 1, opacity: 1, clearProps: 'transform' });
-    gsap.set('.hero-curtain-shell', { clipPath: 'inset(0% 0% 0% 0% round 0px)' });
-    gsap.set('.sticky-stage', { opacity: 1, clearProps: 'transform' });
-    gsap.set('.h-gallery-track, .h-card, .story-glass-card, .parallax-col, .ledger-card', {
-      clearProps: 'transform',
-      opacity: 1,
-    });
+    gsap.set('[data-animate-hidden], .l3-chamber-stage', { autoAlpha: 1, opacity: 1, clearProps: 'transform' });
     return {
       setOriginMood: () => {},
       runLiquidTransition: (fn) => fn?.(),
-      getStats: () => ({ enabled: false, activeOrigin, activeChapter: 1, progress: 0, pinSpacers: 0, webgl: null }),
-      getJumpTarget: (chNum) => {
-        const el = rootEl.querySelector(`[data-chapter="${chNum}"]`);
-        return el ? el.getBoundingClientRect().top + window.scrollY : 0;
-      },
+      getStats: () => ({ tier: 2, enabled: false, activeOrigin, pinSpacers: 0, webgl: null }),
+      getJumpTarget: (ch) => rootEl.querySelector(`[data-chamber="${ch}"]`)?.offsetTop || 0,
       refresh: () => {},
       unmount: () => {},
     };
@@ -107,101 +240,64 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
   const canvas = document.getElementById('kuro-webgl-canvas');
   if (canvas) canvas.style.display = 'block';
 
-  const heroChars = [];
-  rootEl.querySelectorAll('.hero-title [data-split-3d]').forEach((el) => heroChars.push(...splitText3D(el)));
-  const sectionSplits = [];
-  rootEl.querySelectorAll('.editorial-h2[data-split-3d]').forEach((el) => sectionSplits.push({ el, words: splitWordsOnly(el) }));
-  const storyWords = splitWordsOnly(storyCopyEl);
-  if (storyCopyEl) storyCopyEl.dataset.wordsDone = '1';
-
   const horizontalState = { currentX: 0, maxTravelX: 0 };
-  const parallaxState = { ys: [0, 0] };
-  let lastDocProgress = 0;
 
   if (loadWebGL) {
     loadWebGL({
       canvas,
       lenis,
       getHorizontalState: () => horizontalState,
-      getParallaxY: (idx) => parallaxState.ys[idx] || 0,
-      getDocProgress: () => lastDocProgress,
+      getDocProgress: () => lastDocProg,
     }).then((inst) => {
       if (unmounted) {
         inst?.destroy?.();
         return;
       }
       webgl = inst;
-      if (webgl) {
-        webgl.setOriginMood?.(ORIGIN_MOODS[activeOrigin]);
-        if (skipPreloader) webgl.setHeroUniforms?.({ zoom: 1.0, clipInset: [0, 0, 0, 0], radiusPx: 0 });
-      }
+      webgl?.setOriginMood?.(ORIGIN_MOODS[activeOrigin]);
     });
   }
 
-  const preloaderEl = rootEl.querySelector('.liquid-preloader');
-  const goldFillEl = rootEl.querySelector('.preloader-gold-fill');
-  const counterEl = rootEl.querySelector('.preloader-counter');
-  const curtainEl = rootEl.querySelector('[data-hero-curtain]');
-  const heroMedia = rootEl.querySelector('.hero-media');
-  const ghostWord = rootEl.querySelector('.l3-hero-ghost-word');
+  const preloaderEl = rootEl.querySelector('.l3-preloader');
+  const preWord = rootEl.querySelector('.l3-pre-word');
+  const preCount = rootEl.querySelector('.l3-pre-count');
   const hiddenEls = rootEl.querySelectorAll('[data-animate-hidden]');
+  const liquidPath = rootEl.querySelector('.l3-liquid-path');
 
-  const heroRunway = rootEl.querySelector('.chapter-runway--hero');
-  const storyRunway = rootEl.querySelector('.chapter-runway--story');
-  const chronicleRunway = rootEl.querySelector('.chapter-runway--chronicle');
-  const menuSection = rootEl.querySelector('.menu-atelier-section');
-  const visitRunway = rootEl.querySelector('.chapter-runway--visit');
+  const rw1 = rootEl.querySelector('[data-chamber="1"]');
+  const rw2 = rootEl.querySelector('[data-chamber="2"]');
+  const rw3 = rootEl.querySelector('[data-chamber="3"]');
+  const sec4 = rootEl.querySelector('#menu');
+  const rw5 = rootEl.querySelector('[data-chamber="5"]');
 
-  const heroStage = rootEl.querySelector('[data-chapter-stage="1"]');
-  const storyStage = rootEl.querySelector('[data-chapter-stage="2"]');
-  const chronicleStage = rootEl.querySelector('[data-chapter-stage="3"]');
-  const storyCards = [...rootEl.querySelectorAll('[data-story-card]')];
+  const st1 = rw1?.querySelector('.l3-chamber-stage');
+  const st2 = rw2?.querySelector('.l3-chamber-stage');
+  const st3 = rw3?.querySelector('.l3-chamber-stage');
 
-  const hTrack = document.getElementById('h-gallery-track');
-  const hViewport = rootEl.querySelector('.h-gallery-viewport');
-  const hCards = [...rootEl.querySelectorAll('.h-card')];
-  const chronicleStepEl = document.getElementById('chronicle-step-count');
-  const chronicleBarEl = document.getElementById('chronicle-bar-fill');
-  const parallaxCols = [...rootEl.querySelectorAll('[data-parallax-col]')];
+  const orbViewport = rootEl.querySelector('.l3-orb-viewport');
+  const orbTrack = orbViewport ? orbViewport.querySelector('.l3-orb-track') : null;
+  const orbCards = [...rootEl.querySelectorAll('.l3-orb-card')];
+  const stepReadout = document.getElementById('l3-step-readout');
+  const dockBtns = [...rootEl.querySelectorAll('.l3-dock-btn')];
+  const dockPct = document.getElementById('l3-dock-pct');
 
-  const hudDigitRail = document.getElementById('hud-digit-rail');
-  const hudChapterName = document.getElementById('hud-chapter-name');
-  const hudProgressFill = document.getElementById('hud-progress-fill');
-  const hudPercent = document.getElementById('hud-percent');
-  const hudNavLinks = [...rootEl.querySelectorAll('[data-jump-chapter]')];
-
-  const originTempEl = document.getElementById('l3-origin-temp');
-  const originAltEl = document.getElementById('l3-origin-alt');
-  const originProcEl = document.getElementById('l3-origin-process');
+  const originTemp = document.getElementById('l3-dial-temp');
+  const originAlt = document.getElementById('l3-dial-alt');
+  const originProc = document.getElementById('l3-dial-proc');
+  const originCurve = document.getElementById('l3-dial-curve-path');
   const originBtns = [...rootEl.querySelectorAll('[data-origin-id]')];
 
-  const liquidPath = document.querySelector('.l3-liquid-path');
-
-  const runLiquidTransition = (midCallback) => {
+  const runLiquidTransition = (cb) => {
     webgl?.triggerShockwave?.();
     if (!liquidPath) {
-      midCallback?.();
+      cb?.();
       return;
     }
-    const tl = gsap.timeline();
-    tl.set(liquidPath, { attr: { d: 'M0,100 Q50,100 100,100 L100,100 L0,100 Z' } })
-      .to(liquidPath, {
-        attr: { d: 'M0,38 Q50,0 100,38 L100,100 L0,100 Z' },
-        duration: 0.28,
-        ease: 'power2.in',
-      })
-      .to(liquidPath, {
-        attr: { d: 'M0,0 Q50,0 100,0 L100,100 L0,100 Z' },
-        duration: 0.22,
-        ease: 'power2.out',
-        onComplete: () => midCallback?.(),
-      })
-      .to(liquidPath, {
-        attr: { d: 'M0,0 Q50,45 100,0 L100,0 L0,0 Z' },
-        duration: 0.36,
-        delay: 0.05,
-        ease: 'cinematic',
-      })
+    gsap.timeline()
+      .set(liquidPath, { attr: { d: 'M0,100 Q50,100 100,100 L100,100 L0,100 Z' } })
+      .to(liquidPath, { attr: { d: 'M0,38 Q50,0 100,38 L100,100 L0,100 Z' }, duration: 0.26, ease: 'power2.in' })
+      .to(liquidPath, { attr: { d: 'M0,0 Q50,0 100,0 L100,100 L0,100 Z' }, duration: 0.2, ease: 'power2.out', onComplete: () => cb?.() })
+      .to(liquidPath, { attr: { d: 'M0,0 Q50,45 100,0 L100,0 L0,0 Z' }, duration: 0.34, delay: 0.05, ease: 'cinematic' })
       .set(liquidPath, { attr: { d: 'M0,100 Q50,100 100,100 L100,100 L0,100 Z' } });
   };
 
@@ -209,27 +305,28 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
     const cfg = ORIGIN_MOODS[id];
     if (!cfg) return;
     activeOrigin = id;
-    document.documentElement.style.setProperty('--accent-gold', cfg.accent);
+    document.documentElement.style.setProperty('--l3-gold', cfg.gold);
     document.documentElement.style.setProperty('--l3-glow', cfg.glow);
-    originBtns.forEach((btn) => {
-      const active = btn.dataset.originId === id;
-      btn.classList.toggle('is-active', active);
-      btn.setAttribute('aria-pressed', String(active));
+    originBtns.forEach((b) => {
+      const act = b.dataset.originId === id;
+      b.classList.toggle('is-active', act);
+      b.setAttribute('aria-pressed', String(act));
     });
-    if (originTempEl) originTempEl.textContent = cfg.temp;
-    if (originAltEl) originAltEl.textContent = cfg.altitude;
-    if (originProcEl) originProcEl.textContent = cfg.process;
+    if (originTemp) originTemp.textContent = cfg.temp;
+    if (originAlt) originAlt.textContent = cfg.alt;
+    if (originProc) originProc.textContent = cfg.process;
+    if (originCurve) originCurve.setAttribute('d', cfg.curve);
     webgl?.setOriginMood?.(cfg);
   };
 
-  originBtns.forEach((btn) => {
-    const onActivate = () => setOriginMood(btn.dataset.originId);
-    btn.addEventListener('click', onActivate);
-    cleanups.push(() => btn.removeEventListener('click', onActivate));
+  originBtns.forEach((b) => {
+    const handler = () => setOriginMood(b.dataset.originId);
+    b.addEventListener('click', handler);
+    cleanups.push(() => b.removeEventListener('click', handler));
   });
 
-  // Wire Lot Extraction Inspector Dialog
-  const lotDialog = document.getElementById('l3-lot-dialog');
+  // Wire Specimen Curve Inspector
+  const lotDlg = document.getElementById('l3-lot-dialog');
   const lotClose = document.querySelector('[data-l3-lot-close]');
   const lotTitle = document.getElementById('l3-lot-title');
   const lotMeta = document.getElementById('l3-lot-meta');
@@ -237,22 +334,22 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
   const lotTemp = document.getElementById('l3-lot-temp');
   const lotRatio = document.getElementById('l3-lot-ratio');
   const lotDur = document.getElementById('l3-lot-dur');
-  const lotCurvePath = document.getElementById('l3-lot-curve-path');
+  const lotCurve = document.getElementById('l3-lot-curve-path');
 
-  if (lotDialog) {
-    rootEl.querySelectorAll('.ledger-card').forEach((card) => {
+  if (lotDlg) {
+    rootEl.querySelectorAll('[data-lot-inspect]').forEach((card) => {
       const onInspect = () => {
         const name = card.querySelector('h3')?.textContent?.trim() || 'Guji Uraga Washed';
-        const info = LOT_PROFILES[name] || LOT_PROFILES['Guji Uraga Washed'];
+        const info = SPECIMENS[name] || SPECIMENS['Guji Uraga Washed'];
         runLiquidTransition(() => {
           if (lotTitle) lotTitle.textContent = name;
           if (lotMeta) lotMeta.textContent = info.origin;
           if (lotNotes) lotNotes.textContent = info.notes;
           if (lotTemp) lotTemp.textContent = info.temp;
           if (lotRatio) lotRatio.textContent = info.ratio;
-          if (lotDur) lotDur.textContent = info.duration;
-          if (lotCurvePath) lotCurvePath.setAttribute('d', info.curve);
-          lotDialog.hidden = false;
+          if (lotDur) lotDur.textContent = info.dur;
+          if (lotCurve) lotCurve.setAttribute('d', info.curve);
+          lotDlg.hidden = false;
           lenis?.stop();
           lotClose?.focus();
         });
@@ -260,230 +357,151 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
       card.addEventListener('click', onInspect);
       cleanups.push(() => card.removeEventListener('click', onInspect));
     });
-
-    const closeLot = () => {
-      runLiquidTransition(() => {
-        lotDialog.hidden = true;
-        lenis?.start();
-      });
-    };
-    lotClose?.addEventListener('click', closeLot);
-    lotDialog.addEventListener('click', (e) => {
-      if (e.target === lotDialog) closeLot();
-    });
-    cleanups.push(() => lotClose?.removeEventListener('click', closeLot));
+    const onCloseLot = () => runLiquidTransition(() => { lotDlg.hidden = true; lenis?.start(); });
+    lotClose?.addEventListener('click', onCloseLot);
+    lotDlg.addEventListener('click', (e) => { if (e.target === lotDlg) onCloseLot(); });
+    cleanups.push(() => lotClose?.removeEventListener('click', onCloseLot));
   }
 
-  // Draggable Momentum Physics on Horizontal Showcase
+  // Draggable Momentum Carousel Physics
   let isDragging = false;
   let dragStartX = 0;
-  let dragStartOffset = 0;
-  let lastPointerX = 0;
-
-  if (hViewport) {
-    const onDown = (e) => {
+  let dragStartOff = 0;
+  let lastPtrX = 0;
+  if (orbViewport) {
+    const down = (e) => {
       if (e.button !== 0 && e.pointerType === 'mouse') return;
       isDragging = true;
       dragStartX = e.clientX;
-      lastPointerX = e.clientX;
-      dragStartOffset = dragOffset;
+      lastPtrX = e.clientX;
+      dragStartOff = dragOffset;
       dragVel = 0;
-      hViewport.classList.add('is-grabbing');
-      hViewport.setPointerCapture?.(e.pointerId);
+      orbViewport.classList.add('is-grabbing');
+      orbViewport.setPointerCapture?.(e.pointerId);
     };
-    const onMove = (e) => {
+    const move = (e) => {
       if (!isDragging) return;
-      const dx = e.clientX - dragStartX;
-      const stepDx = e.clientX - lastPointerX;
-      lastPointerX = e.clientX;
-      dragOffset = gsap.utils.clamp(-horizontalState.maxTravelX, horizontalState.maxTravelX, dragStartOffset + dx * 1.15);
+      const stepDx = e.clientX - lastPtrX;
+      lastPtrX = e.clientX;
+      dragOffset = gsap.utils.clamp(-horizontalState.maxTravelX, horizontalState.maxTravelX, dragStartOff + (e.clientX - dragStartX) * 1.15);
       dragVel = stepDx * 0.9;
     };
-    const onUp = () => {
+    const up = () => {
       if (!isDragging) return;
       isDragging = false;
-      hViewport.classList.remove('is-grabbing');
+      orbViewport.classList.remove('is-grabbing');
     };
-    hViewport.addEventListener('pointerdown', onDown);
-    window.addEventListener('pointermove', onMove, { passive: true });
-    window.addEventListener('pointerup', onUp);
-    window.addEventListener('pointercancel', onUp);
+    orbViewport.addEventListener('pointerdown', down);
+    window.addEventListener('pointermove', move, { passive: true });
+    window.addEventListener('pointerup', up);
+    window.addEventListener('pointercancel', up);
     cleanups.push(() => {
-      hViewport.removeEventListener('pointerdown', onDown);
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      window.removeEventListener('pointercancel', onUp);
+      orbViewport.removeEventListener('pointerdown', down);
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', up);
+      window.removeEventListener('pointercancel', up);
     });
   }
 
-  document.querySelectorAll('[data-chronicle-step]').forEach((btn) => {
-    const onStep = () => {
-      const dir = Number(btn.dataset.chronicleStep || 0);
-      dragVel -= dir * 24;
+  rootEl.querySelectorAll('[data-chronicle-step]').forEach((b) => {
+    const fn = () => {
+      dragVel -= Number(b.dataset.chronicleStep || 0) * 26;
     };
-    btn.addEventListener('click', onStep);
-    cleanups.push(() => btn.removeEventListener('click', onStep));
+    b.addEventListener('click', fn);
+    cleanups.push(() => b.removeEventListener('click', fn));
   });
 
-  const metrics = { vh: window.innerHeight, maxDocScroll: 1, heroTop: 0, heroH: 0, storyTop: 0, storyH: 0, chronicleTop: 0, chronicleH: 0, menuTop: 0, menuH: 0, visitTop: 0, visitH: 0 };
+  const metrics = { vh: window.innerHeight, maxDoc: 1, rw1T: 0, rw1H: 0, rw2T: 0, rw2H: 0, rw3T: 0, rw3H: 0, sec4T: 0, rw5T: 0, rw5H: 0 };
   const measureLayout = () => {
     const sy = window.scrollY;
     metrics.vh = Math.max(1, window.innerHeight);
-    metrics.maxDocScroll = Math.max(1, document.documentElement.scrollHeight - metrics.vh);
-    const readBox = (el) => (!el ? { top: 0, height: metrics.vh } : { top: el.getBoundingClientRect().top + sy, height: el.getBoundingClientRect().height });
-    const hB = readBox(heroRunway);
-    const sB = readBox(storyRunway);
-    const cB = readBox(chronicleRunway);
-    const mB = readBox(menuSection);
-    const vB = readBox(visitRunway);
-    metrics.heroTop = hB.top;
-    metrics.heroH = hB.height;
-    metrics.storyTop = sB.top;
-    metrics.storyH = sB.height;
-    metrics.chronicleTop = cB.top;
-    metrics.chronicleH = cB.height;
-    metrics.menuTop = mB.top;
-    metrics.menuH = mB.height;
-    metrics.visitTop = vB.top;
-    metrics.visitH = vB.height;
-    if (hTrack && hViewport) {
-      horizontalState.maxTravelX = Math.max(0, hTrack.scrollWidth - hViewport.clientWidth + 64);
-    }
+    metrics.maxDoc = Math.max(1, document.documentElement.scrollHeight - metrics.vh);
+    const box = (el) => (!el ? { top: 0, height: metrics.vh } : { top: el.getBoundingClientRect().top + sy, height: el.getBoundingClientRect().height });
+    const b1 = box(rw1); const b2 = box(rw2); const b3 = box(rw3); const b4 = box(sec4); const b5 = box(rw5);
+    metrics.rw1T = b1.top; metrics.rw1H = b1.height;
+    metrics.rw2T = b2.top; metrics.rw2H = b2.height;
+    metrics.rw3T = b3.top; metrics.rw3H = b3.height;
+    metrics.sec4T = b4.top;
+    metrics.rw5T = b5.top; metrics.rw5H = b5.height;
+    if (orbTrack && orbViewport) horizontalState.maxTravelX = Math.max(0, orbTrack.scrollWidth - orbViewport.clientWidth + 64);
     webgl?.measure?.();
   };
-
   measureLayout();
-  let resizeTimer = null;
-  const onResize = () => {
-    clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(measureLayout, 60);
-  };
+  let rTimer = null;
+  const onResize = () => { clearTimeout(rTimer); rTimer = setTimeout(measureLayout, 60); };
   window.addEventListener('resize', onResize, { passive: true });
   const ro = new ResizeObserver(onResize);
   ro.observe(document.body);
-  cleanups.push(() => {
-    clearTimeout(resizeTimer);
-    window.removeEventListener('resize', onResize);
-    ro.disconnect();
-  });
+  cleanups.push(() => { clearTimeout(rTimer); window.removeEventListener('resize', onResize); ro.disconnect(); });
 
-  cleanups.push(initCursorHUD(lenis));
+  cleanups.push(initSpatialCursor(lenis));
 
   const ctx = gsap.context(() => {
     if (skipPreloader) {
       if (preloaderEl) preloaderEl.style.display = 'none';
-      gsap.set(curtainEl, { clipPath: 'inset(0% 0% 0% 0% round 0px)' });
-      gsap.set(heroMedia, { scale: 1 });
-      gsap.set(heroChars, { rotateX: 0, yPercent: 0, opacity: 1 });
       gsap.set(hiddenEls, { autoAlpha: 1, y: 0 });
     } else {
       if (preloaderEl) preloaderEl.style.display = 'grid';
-      const bootState = { zoom: 1.24, insetY: 0.36, insetX: 0.34, radius: 999 };
-      const counterObj = { val: 0 };
-
-      gsap.timeline({
-        defaults: { ease: 'cinematic' },
-        onComplete: () => {
-          if (preloaderEl) preloaderEl.style.display = 'none';
-        },
-      })
-        .fromTo(goldFillEl, { scaleX: 0 }, { scaleX: 1, transformOrigin: 'left center', duration: 0.95, ease: 'power2.inOut' }, 0)
-        .to(counterObj, {
-          val: 100,
-          duration: 0.95,
-          ease: 'power2.inOut',
-          onUpdate: () => {
-            if (counterEl) counterEl.textContent = String(Math.round(counterObj.val)).padStart(2, '0');
-          },
-        }, 0)
-        .to('.preloader-pill', { scale: 0.92, autoAlpha: 0, duration: 0.2 }, 0.9)
-        .to(preloaderEl, { autoAlpha: 0, duration: 0.3, ease: 'power2.out' }, 0.95)
-        .fromTo(curtainEl, { clipPath: 'inset(36% 34% 36% 34% round 999px)' }, { clipPath: 'inset(0% 0% 0% 0% round 0px)', duration: 1.1 }, 0.95)
-        .fromTo(heroMedia, { scale: 1.24 }, { scale: 1.0, duration: 1.25, ease: 'editorial' }, 0.95)
-        .to(bootState, {
-          zoom: 1.0,
-          insetY: 0,
-          insetX: 0,
-          radius: 0,
-          duration: 1.1,
-          ease: 'cinematic',
-          onUpdate: () => webgl?.setHeroUniforms?.({ zoom: bootState.zoom, clipInset: [bootState.insetY, bootState.insetX, bootState.insetY, bootState.insetX], radiusPx: bootState.radius }),
-        }, 0.95)
-        .fromTo(heroChars, { rotateX: -72, yPercent: 115, opacity: 0 }, { rotateX: 0, yPercent: 0, opacity: 1, duration: 0.9, stagger: 0.018, ease: 'editorial' }, 1.22)
-        .fromTo(hiddenEls, { autoAlpha: 0, y: 18 }, { autoAlpha: 1, y: 0, duration: 0.8, stagger: 0.08, ease: 'editorial' }, 1.44);
+      const words = ['HELLO', 'こんにちは', 'BONJOUR', 'KURO UNIVERSE'];
+      const obj = { v: 0 };
+      const tl = gsap.timeline({ onComplete: () => { if (preloaderEl) preloaderEl.style.display = 'none'; } });
+      words.forEach((w, i) => tl.call(() => { if (preWord) preWord.textContent = w; }, null, i * 0.22));
+      tl.to(obj, { v: 100, duration: 0.9, ease: 'power2.inOut', onUpdate: () => { if (preCount) preCount.textContent = `${String(Math.round(obj.v)).padStart(2, '0')} / 100`; } }, 0)
+        .to(preloaderEl, { autoAlpha: 0, duration: 0.45, ease: 'cinematic' }, 0.92)
+        .fromTo(hiddenEls, { autoAlpha: 0, y: 20 }, { autoAlpha: 1, y: 0, duration: 0.85, stagger: 0.08, ease: 'editorial' }, 1.1);
     }
 
-    sectionSplits.forEach(({ el, words }) => {
-      gsap.set(words, { rotateX: -35, yPercent: 75, opacity: 0 });
-      cleanups.push(
-        createViewportGuard(el, {
-          onEnter: () => gsap.to(words, { rotateX: 0, yPercent: 0, opacity: 1, duration: 0.82, stagger: 0.045, ease: 'editorial', overwrite: 'auto' }),
-          onLeave: () => {},
-        })
-      );
+    // Floating dock warp clicks
+    dockBtns.forEach((b) => {
+      b.addEventListener('click', () => {
+        const ch = Number(b.dataset.chamberJump || 1);
+        const targetY = getJumpTarget(ch);
+        webgl?.triggerShockwave?.();
+        if (lenis) lenis.scrollTo(targetY, { duration: 1.3 });
+        else window.scrollTo({ top: targetY, behavior: 'smooth' });
+      });
     });
 
+    // Desktop tilt & magnetic
     const mm = gsap.matchMedia();
     mm.add('(hover: hover) and (pointer: fine)', () => {
-      rootEl.querySelectorAll('[data-magnetic]').forEach((btn) => {
-        const label = btn.querySelector('.magnetic-label') || btn;
-        const xTo = gsap.quickTo(btn, 'x', { duration: 0.35, ease: 'power3.out' });
-        const yTo = gsap.quickTo(btn, 'y', { duration: 0.35, ease: 'power3.out' });
-        const lxTo = gsap.quickTo(label, 'x', { duration: 0.35, ease: 'power3.out' });
-        const lyTo = gsap.quickTo(label, 'y', { duration: 0.35, ease: 'power3.out' });
-        let rect = null;
-        btn.addEventListener('mouseenter', () => (rect = btn.getBoundingClientRect()));
-        btn.addEventListener('pointermove', (e) => {
-          if (!rect) return;
-          const dx = e.clientX - (rect.left + rect.width / 2);
-          const dy = e.clientY - (rect.top + rect.height / 2);
-          xTo(gsap.utils.clamp(-11, 11, dx * 0.24));
-          yTo(gsap.utils.clamp(-11, 11, dy * 0.24));
-          lxTo(gsap.utils.clamp(-5, 5, dx * 0.1));
-          lyTo(gsap.utils.clamp(-5, 5, dy * 0.1));
-        }, { passive: true });
-        btn.addEventListener('mouseleave', () => {
-          rect = null;
-          gsap.to([btn, label], { x: 0, y: 0, duration: 0.7, ease: 'elastic.out(1, 0.45)', overwrite: 'auto' });
-        });
-      });
-
       rootEl.querySelectorAll('[data-tilt-card]').forEach((card) => {
         gsap.set(card, { transformPerspective: 900 });
-        const rXTo = gsap.quickTo(card, 'rotateX', { duration: 0.45, ease: 'power3.out' });
-        const rYTo = gsap.quickTo(card, 'rotateY', { duration: 0.45, ease: 'power3.out' });
+        const rXTo = gsap.quickTo(card, 'rotateX', { duration: 0.4, ease: 'power3.out' });
+        const rYTo = gsap.quickTo(card, 'rotateY', { duration: 0.4, ease: 'power3.out' });
         let rect = null;
         card.addEventListener('mouseenter', () => (rect = card.getBoundingClientRect()));
         card.addEventListener('pointermove', (e) => {
           if (!rect || !rect.width || !rect.height) return;
-          const nx = (e.clientX - rect.left) / rect.width - 0.5;
-          const ny = (e.clientY - rect.top) / rect.height - 0.5;
-          rYTo(gsap.utils.clamp(-7, 7, nx * 14));
-          rXTo(gsap.utils.clamp(-7, 7, -ny * 14));
+          rYTo(gsap.utils.clamp(-7, 7, ((e.clientX - rect.left) / rect.width - 0.5) * 14));
+          rXTo(gsap.utils.clamp(-7, 7, -((e.clientY - rect.top) / rect.height - 0.5) * 14));
         }, { passive: true });
-        card.addEventListener('mouseleave', () => {
-          rect = null;
-          gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.6, ease: 'power3.out', overwrite: 'auto' });
-        });
+        card.addEventListener('mouseleave', () => { rect = null; gsap.to(card, { rotateX: 0, rotateY: 0, duration: 0.55 }); });
       });
     });
   }, rootEl);
   cleanups.push(() => ctx.revert());
 
-  let activeChapter = 1;
-  let lastPercent = -1;
+  let activeChamber = 1;
   let smoothVel = 0;
-  let lastScroll = lenis ? lenis.scroll : window.scrollY;
-  let smoothHorizontalX = 0;
-  let smoothStoryZoom = 1.04;
-  const wordOpacities = new Float32Array(storyWords.length).fill(-1);
+  let lastY = lenis ? lenis.scroll : window.scrollY;
+  let smoothHorizX = 0;
+
+  const getJumpTarget = (ch) => {
+    const vh = metrics.vh;
+    if (ch === 1) return 0;
+    if (ch === 2) return metrics.rw2T + Math.max(0, (metrics.rw2H - vh) * 0.5);
+    if (ch === 3) return metrics.rw3T + Math.max(0, (metrics.rw3H - vh) * 0.45);
+    if (ch === 4) return metrics.sec4T - 30;
+    return metrics.rw5T + Math.max(0, (metrics.rw5H - vh) * 0.55);
+  };
 
   const tick = () => {
     const sy = lenis ? lenis.scroll : window.scrollY;
-    const rawDelta = sy - lastScroll;
-    lastScroll = sy;
-    const sourceVel = lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : rawDelta;
-    smoothVel += (gsap.utils.clamp(-16, 16, sourceVel) - smoothVel) * 0.12;
+    const rawD = sy - lastY;
+    lastY = sy;
+    const vel = lenis && Math.abs(lenis.velocity) > 0.01 ? lenis.velocity : rawD;
+    smoothVel += (gsap.utils.clamp(-16, 16, vel) - smoothVel) * 0.12;
 
     if (!isDragging) {
       dragOffset += dragVel;
@@ -492,122 +510,61 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
     }
 
     const vh = metrics.vh;
-    const docProgress = gsap.utils.clamp(0, 1, sy / metrics.maxDocScroll);
-    lastDocProgress = docProgress;
+    const docProg = gsap.utils.clamp(0, 1, sy / metrics.maxDoc);
+    lastDocProg = docProg;
+    if (dockPct) dockPct.textContent = `${String(Math.round(docProg * 100)).padStart(2, '0')}%`;
 
-    // Ch 1 3D Depth Exit
-    const heroMaxTravel = Math.max(1, metrics.heroH - vh);
-    const heroExitP = gsap.utils.clamp(0, 1, (sy - heroMaxTravel * 0.25) / Math.max(1, vh * 0.34));
-    const heroAlpha = 1 - heroExitP;
-    if (heroStage) {
-      heroStage.style.opacity = String(heroAlpha.toFixed(3));
-      heroStage.style.transform = `translate3d(0, ${(-heroExitP * 24).toFixed(2)}px, 0) scale(${(1 - heroExitP * 0.06).toFixed(4)})`;
-      heroStage.style.pointerEvents = heroAlpha > 0.2 ? 'auto' : 'none';
-    }
-    if (ghostWord) {
-      ghostWord.style.transform = `translate3d(-50%, calc(-50% + ${(docProgress * -90).toFixed(1)}px), 0)`;
-    }
-    webgl?.setRunwayAlpha?.(heroRunway, heroAlpha);
-
-    // Ch 2 3D Depth Transition + Word Highlight
-    const storyRel = sy - metrics.storyTop;
-    const storyTravel = Math.max(1, metrics.storyH - vh);
-    const storyFadeIn = gsap.utils.clamp(0, 1, (storyRel + vh * 0.22) / (vh * 0.34));
-    const storyFadeOut = gsap.utils.clamp(0, 1, (sy - (metrics.storyTop + storyTravel * 0.62)) / (vh * 0.34));
-    const storyAlpha = storyFadeIn * (1 - storyFadeOut);
-
-    if (storyStage) {
-      storyStage.style.opacity = String(storyAlpha.toFixed(3));
-      const depthScale = 0.94 + storyFadeIn * 0.06 - storyFadeOut * 0.06;
-      storyStage.style.transform = `translate3d(0, ${((1 - storyFadeIn) * 24 - storyFadeOut * 20).toFixed(2)}px, 0) scale(${depthScale.toFixed(4)})`;
-      storyStage.style.pointerEvents = storyAlpha > 0.2 ? 'auto' : 'none';
-    }
-    webgl?.setRunwayAlpha?.(storyRunway, storyAlpha);
-
-    const storyP = gsap.utils.clamp(0, 1, storyRel / Math.max(1, storyTravel * 0.68));
-    smoothStoryZoom += (1.04 + storyP * 0.14 - smoothStoryZoom) * 0.12;
-    webgl?.setStoryUniforms?.({ zoom: smoothStoryZoom, panY: (storyP - 0.5) * 0.045 });
-
-    if (storyWords.length > 0 && storyAlpha > 0.01) {
-      const litSpan = 0.08 + storyP * 0.72;
-      for (let i = 0; i < storyWords.length; i++) {
-        const wStart = (i / storyWords.length) * 0.72;
-        const wP = gsap.utils.clamp(0, 1, (litSpan - wStart) / 0.12);
-        const op = Number((0.14 + wP * 0.86).toFixed(3));
-        if (Math.abs(op - wordOpacities[i]) > 0.002) {
-          wordOpacities[i] = op;
-          storyWords[i].style.opacity = String(op);
-        }
-      }
-    }
-    if (storyAlpha > 0.01) {
-      storyCards.forEach((card, i) => {
-        const cP = gsap.utils.clamp(0, 1, (storyP - i * 0.16) / 0.36);
-        card.style.transform = `translate3d(0, ${((1 - cP) * (46 + i * 16)).toFixed(2)}px, 0)`;
-        card.style.opacity = String((0.15 + cP * 0.85).toFixed(3));
-      });
+    // Chamber 1 Depth Fade
+    const c1Exit = gsap.utils.clamp(0, 1, (sy - Math.max(1, metrics.rw1H - vh) * 0.25) / Math.max(1, vh * 0.35));
+    const a1 = 1 - c1Exit;
+    if (st1) {
+      st1.style.opacity = String(a1.toFixed(3));
+      st1.style.transform = `scale(${(1 - c1Exit * 0.08).toFixed(4)})`;
+      st1.style.pointerEvents = a1 > 0.2 ? 'auto' : 'none';
     }
 
-    // Ch 3 Draggable + Scroll-Combined Momentum Horizontal Showcase
-    const chronRel = sy - metrics.chronicleTop;
-    const chronTravel = Math.max(1, metrics.chronicleH - vh);
-    const chronAlpha = gsap.utils.clamp(0, 1, (chronRel + vh * 0.32) / (vh * 0.36));
-    if (chronicleStage) {
-      chronicleStage.style.opacity = String(chronAlpha.toFixed(3));
-      chronicleStage.style.transform = `translate3d(0, ${((1 - chronAlpha) * 20).toFixed(2)}px, 0) scale(${(0.95 + chronAlpha * 0.05).toFixed(4)})`;
-      chronicleStage.style.pointerEvents = chronAlpha > 0.2 ? 'auto' : 'none';
+    // Chamber 2 Lab Depth Enter/Exit
+    const r2 = sy - metrics.rw2T;
+    const t2 = Math.max(1, metrics.rw2H - vh);
+    const a2 = gsap.utils.clamp(0, 1, (r2 + vh * 0.24) / (vh * 0.34)) * (1 - gsap.utils.clamp(0, 1, (sy - (metrics.rw2T + t2 * 0.62)) / (vh * 0.34)));
+    if (st2) {
+      st2.style.opacity = String(a2.toFixed(3));
+      st2.style.transform = `scale(${(0.94 + a2 * 0.06).toFixed(4)})`;
+      st2.style.pointerEvents = a2 > 0.2 ? 'auto' : 'none';
     }
-    webgl?.setRunwayAlpha?.(chronicleRunway, chronAlpha);
 
-    const hP = gsap.utils.clamp(0, 1, (chronRel - vh * 0.05) / Math.max(1, chronTravel * 0.86));
-    const scrollTargetX = -horizontalState.maxTravelX * hP;
-    const combinedTargetX = gsap.utils.clamp(-horizontalState.maxTravelX, 0, scrollTargetX + dragOffset);
-    smoothHorizontalX += (combinedTargetX - smoothHorizontalX) * 0.14;
-    horizontalState.currentX = smoothHorizontalX;
-    if (hTrack) hTrack.style.transform = `translate3d(${smoothHorizontalX.toFixed(2)}px, 0, 0)`;
+    // Chamber 3 Orbital Draggable Carousel
+    const r3 = sy - metrics.rw3T;
+    const t3 = Math.max(1, metrics.rw3H - vh);
+    const a3 = gsap.utils.clamp(0, 1, (r3 + vh * 0.3) / (vh * 0.35));
+    if (st3) {
+      st3.style.opacity = String(a3.toFixed(3));
+      st3.style.pointerEvents = a3 > 0.2 ? 'auto' : 'none';
+    }
+    webgl?.setChamberAlpha?.(rw3, a3);
 
-    const effectiveProg = horizontalState.maxTravelX > 1 ? gsap.utils.clamp(0, 1, -smoothHorizontalX / horizontalState.maxTravelX) : hP;
-    const skewDeg = gsap.utils.clamp(-5.0, 5.0, smoothVel * 0.32 - dragVel * 0.14);
-    hCards.forEach((card, idx) => {
+    const hP = gsap.utils.clamp(0, 1, (r3 + vh * 0.12) / Math.max(1, t3 * 0.85));
+    const combinedTargetX = gsap.utils.clamp(-horizontalState.maxTravelX, 0, -horizontalState.maxTravelX * hP + dragOffset);
+    smoothHorizX += (combinedTargetX - smoothHorizX) * 0.14;
+    horizontalState.currentX = smoothHorizX;
+    if (orbTrack) orbTrack.style.transform = `translate3d(${smoothHorizX.toFixed(2)}px, 0, 0)`;
+
+    const effP = horizontalState.maxTravelX > 1 ? gsap.utils.clamp(0, 1, -smoothHorizX / horizontalState.maxTravelX) : hP;
+    const skewDeg = gsap.utils.clamp(-5, 5, smoothVel * 0.3 - dragVel * 0.14);
+    orbCards.forEach((card, i) => {
       card.style.transform = `skewX(${skewDeg.toFixed(2)}deg)`;
-      const cardShift = (effectiveProg - idx / Math.max(1, hCards.length - 1)) * 0.08;
-      webgl?.setHorizontalCardPan?.(idx, gsap.utils.clamp(-0.08, 0.08, cardShift));
+      webgl?.setHorizontalCardPan?.(i, gsap.utils.clamp(-0.08, 0.08, (effP - i / 3) * 0.08));
     });
+    if (stepReadout) stepReadout.textContent = `${String(Math.min(4, Math.max(1, Math.floor(effP * 3.99) + 1))).padStart(2, '0')} — 04`;
 
-    if (chronicleBarEl) chronicleBarEl.style.transform = `scaleX(${effectiveProg.toFixed(4)})`;
-    if (chronicleStepEl) {
-      chronicleStepEl.textContent = `${String(Math.min(4, Math.max(1, Math.floor(effectiveProg * 3.99) + 1))).padStart(2, '0')} — 04`;
-    }
-
-    // Ch 4 Parallax
-    const menuCenter = metrics.menuTop + metrics.menuH * 0.45;
-    const menuViewProgress = gsap.utils.clamp(-1, 1, (sy + vh * 0.5 - menuCenter) / Math.max(1, vh));
-    parallaxCols.forEach((col, idx) => {
-      const yShift = menuViewProgress * Number(col.dataset.parallaxCol || 0);
-      parallaxState.ys[idx] = yShift;
-      col.style.transform = `translate3d(0, ${yShift.toFixed(2)}px, 0)`;
-      webgl?.setParallaxPan?.(idx, menuViewProgress * 0.045 * (idx === 0 ? -1 : 1));
-    });
-
-    let nextChapter = 1;
-    if (sy >= metrics.visitTop - vh * 0.35) nextChapter = 5;
-    else if (sy >= metrics.menuTop - vh * 0.45) nextChapter = 4;
-    else if (sy >= metrics.chronicleTop - vh * 0.15) nextChapter = 3;
-    else if (sy >= metrics.storyTop - vh * 0.15) nextChapter = 2;
-
-    const clampedPct = Math.round(docProgress * 100);
-    if (clampedPct !== lastPercent) {
-      lastPercent = clampedPct;
-      if (hudPercent) hudPercent.textContent = `${String(clampedPct).padStart(2, '0')}%`;
-      if (hudProgressFill) hudProgressFill.style.transform = `scaleX(${docProgress})`;
-    }
-    if (nextChapter !== activeChapter) {
-      activeChapter = nextChapter;
-      const meta = CHAPTERS[activeChapter - 1] || CHAPTERS[0];
-      if (hudChapterName) hudChapterName.textContent = meta.title;
-      if (hudDigitRail) gsap.to(hudDigitRail, { yPercent: -(activeChapter - 1) * 20, duration: 0.45, ease: 'editorial', overwrite: 'auto' });
-      hudNavLinks.forEach((lnk) => lnk.classList.toggle('is-active', Number(lnk.dataset.jumpChapter) === activeChapter));
-      webgl?.setThemeColors?.(meta.hexA, meta.hexB, meta.hexRim);
+    let nextCh = 1;
+    if (sy >= metrics.rw5T - vh * 0.35) nextCh = 5;
+    else if (sy >= metrics.sec4T - vh * 0.45) nextCh = 4;
+    else if (sy >= metrics.rw3T - vh * 0.15) nextCh = 3;
+    else if (sy >= metrics.rw2T - vh * 0.15) nextCh = 2;
+    if (nextCh !== activeChamber) {
+      activeChamber = nextCh;
+      dockBtns.forEach((b) => b.classList.toggle('is-active', Number(b.dataset.chamberJump) === activeChamber));
     }
   };
 
@@ -617,32 +574,19 @@ export function mountLevel3Studio(rootEl, { lenis = null, enabled = true, skipPr
   return {
     setOriginMood,
     runLiquidTransition,
-    triggerDragImpulse: (px) => {
-      dragVel += px;
-    },
+    triggerDragImpulse: (px) => { dragVel += px; },
+    getJumpTarget,
     getStats: () => ({
+      tier: 2,
       enabled: true,
       activeOrigin,
-      activeChapter,
-      progress: Number((lastPercent / 100).toFixed(2)),
+      activeChamber,
+      progress: Number(lastDocProg.toFixed(2)),
       pinSpacers: document.querySelectorAll('.pin-spacer').length,
-      hudChapter: hudChapterName?.textContent || '',
-      hudPercent: hudPercent?.textContent || '',
-      horizontalX: Number(smoothHorizontalX.toFixed(2)),
+      horizontalX: Number(smoothHorizX.toFixed(2)),
       dragOffset: Number(dragOffset.toFixed(2)),
-      storyFirstWordOpacity: storyWords[0] ? Number(storyWords[0].style.opacity || 0.14) : null,
-      parallaxLeftY: Number((parallaxState.ys[0] || 0).toFixed(2)),
-      parallaxRightY: Number((parallaxState.ys[1] || 0).toFixed(2)),
       webgl: webgl ? webgl.getStats() : null,
     }),
-    getJumpTarget: (chNum) => {
-      const vh = metrics.vh;
-      if (chNum === 1) return 0;
-      if (chNum === 2) return metrics.storyTop + Math.max(0, (metrics.storyH - vh) * 0.55);
-      if (chNum === 3) return metrics.chronicleTop + Math.max(0, (metrics.chronicleH - vh) * 0.45);
-      if (chNum === 4) return metrics.menuTop - 20;
-      return metrics.visitTop + Math.max(0, (metrics.visitH - vh) * 0.6);
-    },
     refresh: measureLayout,
     unmount: () => {
       unmounted = true;

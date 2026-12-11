@@ -171,12 +171,34 @@ export function createAudioEngine() {
     src.stop(now + 0.75);
   };
 
+  const playShockwavePulse = () => {
+    if (!enabled || !ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    const cfg = ORIGIN_PITCH[activeOrigin] || ORIGIN_PITCH.ethiopia;
+    [cfg.root, cfg.chime[0], cfg.chime[1]].forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const g = ctx.createGain();
+      osc.type = i === 0 ? 'sine' : 'triangle';
+      const t0 = now + i * 0.03;
+      osc.frequency.setValueAtTime(freq, t0);
+      osc.frequency.exponentialRampToValueAtTime(freq * (i === 0 ? 0.5 : 1.015), t0 + 0.55);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.linearRampToValueAtTime(i === 0 ? 0.14 : 0.045, t0 + 0.018);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.65);
+      osc.connect(g);
+      g.connect(master);
+      osc.start(t0);
+      osc.stop(t0 + 0.68);
+    });
+  };
+
   return {
     toggle: () => setEnabled(!enabled),
     setEnabled,
     playHover,
     playOriginChord,
     playWhoosh,
+    playShockwavePulse,
     getStats: () => ({
       supported: Boolean(window.AudioContext || window.webkitAudioContext),
       enabled,
